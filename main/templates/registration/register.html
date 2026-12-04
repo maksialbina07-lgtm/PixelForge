@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+
+{% block title %}Регистрация — PixelForge{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+  <div class="hero-glow hero-glow-2" aria-hidden="true"></div>
+  <div class="container auth-container">
+    <div class="auth-card">
+      <div class="auth-head">
+        <span class="eyebrow">Бесплатно навсегда</span>
+        <h1>Создать аккаунт</h1>
+        <p class="muted">Три файла, два участника и полный доступ к редактору.</p>
+      </div>
+
+      <form method="post" class="auth-form">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="field-error">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="field">
+          <label for="{{ form.username.id_for_label }}">Имя пользователя</label>
+          {{ form.username }}
+          {% for error in form.username.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+        </div>
+        <div class="field">
+          <label for="{{ form.email.id_for_label }}">Email</label>
+          {{ form.email }}
+          {% for error in form.email.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="{{ form.password1.id_for_label }}">Пароль</label>
+            {{ form.password1 }}
+            {% for error in form.password1.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+          </div>
+          <div class="field">
+            <label for="{{ form.password2.id_for_label }}">Повторите пароль</label>
+            {{ form.password2 }}
+            {% for error in form.password2.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg">Зарегистрироваться</button>
+      </form>
+
+      <p class="auth-switch">Уже есть аккаунт? <a href="{% url 'main:login' %}">Войти</a></p>
+    </div>
+  </div>
+</section>
+{% endblock %}

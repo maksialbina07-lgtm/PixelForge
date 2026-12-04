@@ -1,0 +1,140 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="{% block meta_description %}PixelForge — среда для совместного дизайна интерфейсов, прототипов и дизайн-систем. Работает прямо в браузере.{% endblock %}">
+  <title>{% block title %}PixelForge — дизайн, который живёт в браузере{% endblock %}</title>
+
+  <link rel="icon" type="image/svg+xml" href="{% static 'main/favicon.svg' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'main/css/site.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#content">Перейти к содержимому</a>
+
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{% url 'main:home' %}" aria-label="PixelForge — на главную">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <rect x="2" y="2" width="12" height="12" rx="3" fill="#18a0fb"/>
+            <rect x="18" y="2" width="12" height="12" rx="6" fill="#7c5cff"/>
+            <rect x="2" y="18" width="12" height="12" rx="6" fill="#2bb673"/>
+            <rect x="18" y="18" width="12" height="12" rx="3" fill="#ff8a3d"/>
+          </svg>
+        </span>
+        <span class="brand-name">Pixel<span>Forge</span></span>
+      </a>
+
+      <nav class="main-nav" id="main-nav" aria-label="Основная навигация">
+        <a href="{% url 'main:features' %}" class="nav-link {% if request.resolver_match.url_name == 'features' %}is-active{% endif %}">Возможности</a>
+        <a href="{% url 'main:templates' %}" class="nav-link {% if request.resolver_match.url_name == 'templates' or request.resolver_match.url_name == 'template_detail' %}is-active{% endif %}">Шаблоны</a>
+        <a href="{% url 'main:pricing' %}" class="nav-link {% if request.resolver_match.url_name == 'pricing' %}is-active{% endif %}">Тарифы</a>
+        <a href="{% url 'main:about' %}" class="nav-link {% if request.resolver_match.url_name == 'about' %}is-active{% endif %}">О нас</a>
+        <a href="{% url 'main:contact' %}" class="nav-link {% if request.resolver_match.url_name == 'contact' %}is-active{% endif %}">Контакты</a>
+      </nav>
+
+      <div class="header-actions">
+        {% if user.is_authenticated %}
+          <a class="nav-link hide-sm" href="{% url 'main:dashboard' %}">Мои проекты</a>
+          <form method="post" action="{% url 'main:logout' %}" class="inline-form">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-ghost btn-sm">Выйти</button>
+          </form>
+        {% else %}
+          <a class="nav-link hide-sm" href="{% url 'main:login' %}">Войти</a>
+        {% endif %}
+        <a class="btn btn-primary btn-sm" href="{% url 'main:editor' %}">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Открыть редактор
+        </a>
+        <button class="menu-toggle" id="menu-toggle" aria-label="Открыть меню" aria-expanded="false" aria-controls="main-nav">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  {% if messages %}
+    <div class="messages container" role="status">
+      {% for message in messages %}
+        <div class="message message-{{ message.tags|default:'info' }}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>{{ message }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <main id="content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="{% url 'main:home' %}">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <rect x="2" y="2" width="12" height="12" rx="3" fill="#18a0fb"/>
+              <rect x="18" y="2" width="12" height="12" rx="6" fill="#7c5cff"/>
+              <rect x="2" y="18" width="12" height="12" rx="6" fill="#2bb673"/>
+              <rect x="18" y="18" width="12" height="12" rx="3" fill="#ff8a3d"/>
+            </svg>
+          </span>
+          <span class="brand-name">Pixel<span>Forge</span></span>
+        </a>
+        <p>Среда для совместного дизайна интерфейсов, прототипов и дизайн-систем. Прямо в браузере.</p>
+        <div class="socials">
+          <a href="#" aria-label="Telegram">TG</a>
+          <a href="#" aria-label="GitHub">GH</a>
+          <a href="#" aria-label="YouTube">YT</a>
+        </div>
+      </div>
+
+      <div class="footer-col">
+        <h4>Продукт</h4>
+        <a href="{% url 'main:features' %}">Возможности</a>
+        <a href="{% url 'main:templates' %}">Шаблоны</a>
+        <a href="{% url 'main:pricing' %}">Тарифы</a>
+        <a href="{% url 'main:editor' %}">Редактор</a>
+      </div>
+
+      <div class="footer-col">
+        <h4>Компания</h4>
+        <a href="{% url 'main:about' %}">О нас</a>
+        <a href="{% url 'main:contact' %}">Контакты</a>
+        <a href="{% url 'main:blog' %}">Блог</a>
+        <a href="{% url 'main:about' %}#careers">Вакансии</a>
+      </div>
+
+      <div class="footer-col">
+        <h4>Аккаунт</h4>
+        {% if user.is_authenticated %}
+          <a href="{% url 'main:dashboard' %}">Мои проекты</a>
+        {% else %}
+          <a href="{% url 'main:login' %}">Войти</a>
+          <a href="{% url 'main:register' %}">Регистрация</a>
+        {% endif %}
+        <a href="{% url 'main:contact' %}">Поддержка</a>
+      </div>
+    </div>
+
+    <div class="container footer-bottom">
+      <span>© 2026 PixelForge Studio. Все права защищены.</span>
+      <div class="footer-legal">
+        <a href="{% url 'main:legal' %}#privacy">Политика конфиденциальности</a>
+        <a href="{% url 'main:legal' %}#terms">Условия использования</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="{% static 'main/js/site.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

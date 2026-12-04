@@ -1,0 +1,280 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}PixelForge — дизайн, который живёт в браузере{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="hero-glow hero-glow-1" aria-hidden="true"></div>
+  <div class="hero-glow hero-glow-2" aria-hidden="true"></div>
+
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <span class="eyebrow"><span class="pulse-dot"></span> Редактор 2.0 уже доступен</span>
+      <h1>Дизайн, который <span class="text-gradient">живёт в браузере</span></h1>
+      <p class="hero-lead">
+        Создавайте интерфейсы, прототипы и дизайн-системы вместе с командой.
+        Без установки, без экспорта, без потери пикселей.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-lg" href="{% url 'main:editor' %}">
+          Начать бесплатно
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a class="btn btn-ghost btn-lg" href="{% url 'main:features' %}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="m10 8 6 4-6 4V8Z" fill="currentColor"/></svg>
+          Как это работает
+        </a>
+      </div>
+      <div class="hero-meta">
+        <div class="avatars" aria-hidden="true">
+          <span style="--c:#7c5cff">АМ</span>
+          <span style="--c:#18a0fb">МВ</span>
+          <span style="--c:#2bb673">НС</span>
+          <span style="--c:#ff8a3d">ИД</span>
+        </div>
+        <p><strong>120 000+</strong> дизайнеров уже работают в PixelForge</p>
+      </div>
+    </div>
+
+    <div class="hero-visual" aria-hidden="true">
+      <div class="editor-window">
+        <div class="ew-topbar">
+          <span class="dot dot-red"></span>
+          <span class="dot dot-yellow"></span>
+          <span class="dot dot-green"></span>
+          <div class="ew-tools">
+            <span class="tool-chip is-active">V</span>
+            <span class="tool-chip">F</span>
+            <span class="tool-chip">R</span>
+            <span class="tool-chip">T</span>
+          </div>
+          <div class="ew-title">Nguyen Portfolio</div>
+          <div class="ew-avatars"><span>AM</span><span>МВ</span></div>
+        </div>
+        <div class="ew-body">
+          <aside class="ew-sidebar">
+            <div class="ew-side-title">Слои</div>
+            <div class="layer-row is-selected"><i class="lr-icon lr-frame"></i>Hero</div>
+            <div class="layer-row indent"><i class="lr-icon lr-text"></i>Заголовок</div>
+            <div class="layer-row indent"><i class="lr-icon lr-text"></i>Описание</div>
+            <div class="layer-row indent"><i class="lr-icon lr-btn"></i>Кнопка</div>
+            <div class="layer-row"><i class="lr-icon lr-frame"></i>Features</div>
+            <div class="layer-row"><i class="lr-icon lr-frame"></i>Gallery</div>
+            <div class="layer-row"><i class="lr-icon lr-frame"></i>Footer</div>
+          </aside>
+          <div class="ew-canvas">
+            <div class="artboard artboard-main">
+              <div class="ab-nav"></div>
+              <div class="ab-title"></div>
+              <div class="ab-sub"></div>
+              <div class="ab-buttons"><span></span><span></span></div>
+              <div class="ab-image"></div>
+              <div class="ab-cards"><span></span><span></span><span></span></div>
+              <span class="cursor-tag cursor-a">Алиса</span>
+              <span class="cursor-tag cursor-b">Марк</span>
+            </div>
+            <div class="artboard artboard-side">
+              <div class="mini-line"></div>
+              <div class="mini-line short"></div>
+              <div class="mini-block"></div>
+              <div class="mini-block alt"></div>
+            </div>
+          </div>
+          <aside class="ew-props">
+            <div class="ew-prop-title">Дизайн</div>
+            <div class="prop-pair"><span>X</span><b>120</b><span>Y</span><b>64</b></div>
+            <div class="prop-pair"><span>W</span><b>480</b><span>H</span><b>320</b></div>
+            <div class="prop-label">Заливка</div>
+            <div class="prop-color"><span class="swatch"></span>#18A0FB</div>
+            <div class="prop-label">Радиус</div>
+            <div class="prop-slider"><span></span></div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container logos">
+    <span class="logos-label">Нам доверяют команды</span>
+    <div class="logo-row">
+      <span>northwind</span>
+      <span>Orbit</span>
+      <span>КУБ</span>
+      <span>monoline</span>
+      <span>hyperlab</span>
+      <span>Форма</span>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Возможности</span>
+      <h2>Всё для дизайна — <br class="desktop-only">в одном пространстве</h2>
+      <p>От первого наброска до передачи в разработку. PixelForge закрывает весь путь продукта.</p>
+    </div>
+
+    <div class="bento">
+      <article class="card card-wide">
+        <div class="feature-icon icon-blue">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5Z" stroke="currentColor" stroke-width="1.8"/><path d="M4 9h16M9 21V9" stroke="currentColor" stroke-width="1.8"/></svg>
+        </div>
+        <h3>Многопользовательский холст</h3>
+        <p>Курсоры коллег, комментарии на пиксель и история версий. Всё как вживую, только без созвонов.</p>
+        <div class="collab-demo" aria-hidden="true">
+          <span class="cursor-tag cursor-a">Алиса</span>
+          <span class="cursor-tag cursor-b">Марк</span>
+          <span class="cursor-tag cursor-c">Нина</span>
+          <div class="collab-frame"></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="feature-icon icon-purple">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="m12 3 9 5-9 5-9-5 9-5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m3 13 9 5 9-5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </div>
+        <h3>Компоненты и системы</h3>
+        <p>Варианты, токены, автолейаут и переиспользуемые блоки. Меняйте один элемент — обновляется весь продукт.</p>
+      </article>
+
+      <article class="card">
+        <div class="feature-icon icon-green">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M8 9h8M8 15h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M21 12a9 9 0 1 1-3.5-7.1L21 4v5h-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <h3>Прототипы без кода</h3>
+        <p>Связывайте экраны, добавляйте анимации и презентуйте кликабельный сценарий в один клик.</p>
+      </article>
+
+      <article class="card card-wide">
+        <div class="feature-icon icon-orange">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="m8 9-4 3 4 3M16 9l4 3-4 3M14 5l-4 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <h3>Режим разработчика</h3>
+        <p>Инспектор отступов, готовый CSS, токены и экспорт ассетов. Разработчик забирает макет без вопросов в чате.</p>
+        <div class="code-demo" aria-hidden="true">
+          <div><i>1</i><span class="c-key">.card</span> {</div>
+          <div><i>2</i>&nbsp;&nbsp;<span class="c-prop">display</span>: <span class="c-val">flex</span>;</div>
+          <div><i>3</i>&nbsp;&nbsp;<span class="c-prop">gap</span>: <span class="c-val">16px</span>;</div>
+          <div><i>4</i>&nbsp;&nbsp;<span class="c-prop">border-radius</span>: <span class="c-val">12px</span>;</div>
+          <div><i>5</i>}</div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Как это работает</span>
+      <h2>От идеи до продакшена за три шага</h2>
+    </div>
+
+    <div class="steps">
+      <article class="step">
+        <span class="step-num">01</span>
+        <h3>Откройте холст</h3>
+        <p>Выберите шаблон или начните с чистого листа. Всё происходит в браузере — ничего устанавливать не надо.</p>
+        <a class="text-link" href="{% url 'main:templates' %}">Перейти к шаблонам →</a>
+      </article>
+      <article class="step">
+        <span class="step-num">02</span>
+        <h3>Соберите интерфейс</h3>
+        <p>Автолейаут, компоненты и токены помогают держать систему в порядке, даже когда экранов десятки.</p>
+        <a class="text-link" href="{% url 'main:features' %}">Посмотреть возможности →</a>
+      </article>
+      <article class="step">
+        <span class="step-num">03</span>
+        <h3>Передайте команде</h3>
+        <p>Поделитесь ссылкой, оставьте комментарии и выгрузите готовые ассеты. Одна ссылка — один источник правды.</p>
+        <a class="text-link" href="{% url 'main:pricing' %}">Выбрать тариф →</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head section-head-row">
+      <div>
+        <span class="eyebrow">Каталог</span>
+        <h2>Начните с готового шаблона</h2>
+        <p>{{ template_count }} профессиональных макетов: лендинги, дашборды, игры и мобильные приложения.</p>
+      </div>
+      <a class="btn btn-ghost" href="{% url 'main:templates' %}">Все шаблоны →</a>
+    </div>
+
+    <div class="template-grid">
+      {% for item in featured_templates %}
+        {% include 'main/partials/template_card.html' with item=item %}
+      {% empty %}
+        <p class="muted">Шаблоны скоро появятся.</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="stats-band">
+  <div class="container stats-grid">
+    <div class="stat"><strong>120K+</strong><span>дизайнеров в сообществе</span></div>
+    <div class="stat"><strong>8M+</strong><span>макетов создано</span></div>
+    <div class="stat"><strong>60 fps</strong><span>отзывчивый холст</span></div>
+    <div class="stat"><strong>99.98%</strong><span>время доступности</span></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Отзывы</span>
+      <h2>Команды, которые уже <span class="text-gradient">собрали больше</span></h2>
+    </div>
+
+    <div class="testimonials">
+      <figure class="testimonial">
+        <blockquote>«Мы перевели всю дизайн-систему в PixelForge за две недели. Разработчики перестали спрашивать „а какой тут отступ?“»</blockquote>
+        <figcaption>
+          <span class="avatar" style="--c:#7c5cff">ЕК</span>
+          <span><strong>Елена Ким</strong><small>Design Lead, northwind</small></span>
+        </figcaption>
+        <div class="stars" aria-label="5 из 5">★★★★★</div>
+      </figure>
+
+      <figure class="testimonial">
+        <blockquote>«Наконец-то прототип выглядит так же, как финальный продукт. Клиент кликает по ссылке и всё понимает без объяснений.»</blockquote>
+        <figcaption>
+          <span class="avatar" style="--c:#18a0fb">ДС</span>
+          <span><strong>Дмитрий Сорокин</strong><small>Founder, hyperlab</small></span>
+        </figcaption>
+        <div class="stars" aria-label="5 из 5">★★★★★</div>
+      </figure>
+
+      <figure class="testimonial">
+        <blockquote>«Курсоры коллег и комментарии прямо на макете экономят нам часы созвонов каждую неделю. Это реально меняет процесс.»</blockquote>
+        <figcaption>
+          <span class="avatar" style="--c:#2bb673">АП</span>
+          <span><strong>Анна Петрова</strong><small>Product Designer, Orbit</small></span>
+        </figcaption>
+        <div class="stars" aria-label="5 из 5">★★★★★</div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="cta-section">
+  <div class="container">
+    <div class="cta-card">
+      <div class="cta-glow" aria-hidden="true"></div>
+      <span class="eyebrow">Попробуйте сами</span>
+      <h2>Ваш следующий проект <br>начинается здесь</h2>
+      <p>Бесплатный тариф навсегда. Без карты, без установки — просто откройте редактор.</p>
+      <div class="hero-actions centered">
+        <a class="btn btn-primary btn-lg" href="{% url 'main:editor' %}">Открыть редактор</a>
+        <a class="btn btn-outline btn-lg" href="{% url 'main:register' %}">Создать аккаунт</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

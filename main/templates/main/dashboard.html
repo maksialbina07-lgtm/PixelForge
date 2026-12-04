@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+
+{% block title %}Мои проекты — PixelForge{% endblock %}
+
+{% block content %}
+<section class="dashboard">
+  <div class="container">
+    <div class="dashboard-head">
+      <div>
+        <span class="eyebrow">Личный кабинет</span>
+        <h1>Привет, {{ user.username }} 👋</h1>
+        <p class="page-lead">Здесь живут ваши проекты. Создайте новый или откройте редактор.</p>
+      </div>
+      <div class="dashboard-actions">
+        <a class="btn btn-primary" href="{% url 'main:editor' %}">Открыть редактор</a>
+        <a class="btn btn-ghost" href="{% url 'main:templates' %}">Шаблоны</a>
+      </div>
+    </div>
+
+    <div class="dashboard-stats">
+      <div class="dash-stat"><strong>{{ projects|length }}</strong><span>проектов</span></div>
+      <div class="dash-stat"><strong>{{ user.date_joined|date:"d.m.Y" }}</strong><span>дата регистрации</span></div>
+      <div class="dash-stat"><strong>Free</strong><span>текущий тариф</span></div>
+    </div>
+
+    <div class="dashboard-grid">
+      <div class="project-panel">
+        <div class="panel-head">
+          <h2>Проекты</h2>
+          <span class="muted small">{{ projects|length }} всего</span>
+        </div>
+
+        {% if projects %}
+          <div class="project-list">
+            {% for project in projects %}
+              <article class="project-row">
+                <span class="project-icon" style="--c:{% cycle '#18a0fb' '#7c5cff' '#2bb673' '#ff8a3d' %}">{{ project.initials }}</span>
+                <div class="project-info">
+                  <strong>{{ project.name }}</strong>
+                  <span class="muted small">Обновлён {{ project.updated_at|date:"d.m.Y, H:i" }}</span>
+                </div>
+                <div class="project-actions">
+                  <a class="btn btn-ghost btn-sm" href="{% url 'main:editor' %}">Открыть</a>
+                  <form method="post" action="{% url 'main:delete_project' project.pk %}" onsubmit="return confirm('Удалить проект «{{ project.name|escapejs }}»?');">
+                    {% csrf_token %}
+                    <button class="icon-btn danger" type="submit" aria-label="Удалить проект">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                  </form>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <div class="empty-icon">✦</div>
+            <h3>Пока нет проектов</h3>
+            <p>Создайте первый проект в форме справа — это займёт секунду.</p>
+          </div>
+        {% endif %}
+      </div>
+
+      <aside class="create-panel">
+        <h2>Новый проект</h2>
+        <p class="muted small">Название можно изменить в любой момент.</p>
+        <form method="post" class="create-form">
+          {% csrf_token %}
+          <div class="field">
+            <label for="{{ form.name.id_for_label }}">Название проекта</label>
+            {{ form.name }}
+            {% for error in form.name.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Создать проект</button>
+        </form>
+
+        <div class="side-tip">
+          <span class="info-icon icon-purple">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 3a6 6 0 0 0-4 10.5V17h8v-3.5A6 6 0 0 0 12 3Z" stroke="currentColor" stroke-width="1.8"/><path d="M9 21h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </span>
+          <div>
+            <strong>Совет</strong>
+            <p class="muted small">Начните с шаблона — так быстрее, чем с пустого холста.</p>
+            <a class="text-link small" href="{% url 'main:templates' %}">Открыть каталог →</a>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,2419 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru" class="h-full select-none">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PixelForge — редактор</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'main/favicon.svg' %}">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- PNG export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            figma: {
+              bg: '#1e1e1e',
+              panel: '#2c2c2c',
+              border: '#383838',
+              hover: '#3b3b3b',
+              active: '#444444',
+              blue: '#18a0fb',
+              blueHover: '#0d8ce6',
+              text: '#e5e5e5',
+              muted: '#b3b3b3',
+              darker: '#181818',
+              canvas: '#2c2c2c',
+              card: '#333333'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style>
+    /* Custom Scrollbars matching Figma */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1e1e1e;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #444;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #555;
+    }
+
+    /* Infinite canvas background grid (position follows pan/zoom) */
+    #canvas-container {
+      background-image: radial-gradient(#383838 1px, transparent 0);
+      background-size: 24px 24px;
+    }
+
+    /* Resize handle styling */
+    .resize-handle {
+      width: 8px;
+      height: 8px;
+      background-color: #ffffff;
+      border: 1.5px solid #18a0fb;
+      position: absolute;
+      z-index: 50;
+    }
+    .resize-handle.nw { top: -5px; left: -5px; cursor: nwse-resize; }
+    .resize-handle.n  { top: -5px; left: calc(50% - 4px); cursor: ns-resize; }
+    .resize-handle.ne { top: -5px; right: -5px; cursor: nesw-resize; }
+    .resize-handle.e  { top: calc(50% - 4px); right: -5px; cursor: ew-resize; }
+    .resize-handle.se { bottom: -5px; right: -5px; cursor: nwse-resize; }
+    .resize-handle.s  { bottom: -5px; left: calc(50% - 4px); cursor: ns-resize; }
+    .resize-handle.sw { bottom: -5px; left: -5px; cursor: nesw-resize; }
+    .resize-handle.w  { top: calc(50% - 4px); left: -5px; cursor: ew-resize; }
+
+    /* Number Input without Spinners */
+    input[type=number]::-webkit-inner-spin-button, 
+    input[type=number]::-webkit-outer-spin-button { 
+      -webkit-appearance: none; 
+      margin: 0; 
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+
+    /* Dynamic cursor based on tool */
+    .tool-select { cursor: default; }
+    .tool-hand { cursor: grab; }
+    .tool-hand:active { cursor: grabbing; }
+    .tool-draw { cursor: crosshair; }
+
+    /* Compact screens: let the toolbar scroll instead of clipping controls */
+    @media (max-width: 980px) {
+      header { overflow-x: auto; }
+      header > div { flex-shrink: 0; }
+    }
+
+    /* Small-screen fallback: keep the canvas usable */
+    @media (max-width: 768px) {
+      #left-sidebar,
+      #right-sidebar,
+      #ruler-h,
+      #ruler-v,
+      .ruler-corner { display: none !important; }
+      header { overflow-x: auto; }
+      header > div { flex-shrink: 0; }
+      #canvas-container { min-width: 0; }
+      #selection-dimensions { display: none; }
+    }
+  </style>
+</head>
+
+<body class="bg-figma-bg text-figma-text font-sans h-screen w-screen overflow-hidden flex flex-col antialiased">
+
+  <!-- Hidden image picker -->
+  <input type="file" id="image-input" accept="image/*" class="hidden">
+
+  <!-- Back to the marketing site -->
+  <a href="{% url 'main:home' %}" class="fixed bottom-3 left-3 z-50 bg-figma-blue hover:bg-figma-blueHover text-white text-xs px-3 py-1.5 rounded-full shadow-lg flex items-center space-x-1.5 transition">
+    <i class="fa-solid fa-arrow-left text-[10px]"></i>
+    <span>На сайт PixelForge</span>
+  </a>
+
+  <!-- Top Navigation & Main Toolbar -->
+  <header class="h-10 bg-figma-panel border-b border-figma-border flex items-center justify-between px-3 text-xs z-30 shrink-0">
+    <!-- Left: Menu, Tools -->
+    <div class="flex items-center space-x-1">
+      <!-- Window Dots (macOS aesthetic) -->
+      <div class="flex space-x-1.5 mr-3">
+        <div class="w-3 h-3 rounded-full bg-red-500/80 hover:bg-red-500 cursor-pointer"></div>
+        <div class="w-3 h-3 rounded-full bg-yellow-500/80 hover:bg-yellow-500 cursor-pointer"></div>
+        <div class="w-3 h-3 rounded-full bg-green-500/80 hover:bg-green-500 cursor-pointer"></div>
+      </div>
+
+      <!-- Figma Main Menu Button -->
+      <button class="p-1.5 hover:bg-figma-hover rounded text-figma-text transition" title="Main Menu">
+        <i class="fa-brands fa-figma text-sm"></i>
+      </button>
+
+      <div class="h-4 w-[1px] bg-figma-border mx-1"></div>
+
+      <!-- Tools Group -->
+      <div class="flex items-center space-x-0.5 bg-figma-darker/40 p-0.5 rounded border border-figma-border/50">
+        <!-- Move / Select Tool (V) -->
+        <button id="tool-select" onclick="setTool('select')" class="tool-btn p-1.5 px-2 rounded bg-figma-active text-figma-blue hover:text-white transition flex items-center space-x-1" title="Move (V)">
+          <i class="fa-solid fa-mouse-pointer"></i>
+          <i class="fa-solid fa-chevron-down text-[9px] opacity-70"></i>
+        </button>
+
+        <!-- Frame Tool (F) -->
+        <button id="tool-frame" onclick="setTool('frame')" class="tool-btn p-1.5 px-2 rounded hover:bg-figma-hover transition" title="Frame (F)">
+          <i class="fa-solid fa-hashtag"></i>
+        </button>
+
+        <!-- Rectangle / Shape Dropdown (R) -->
+        <button id="tool-rect" onclick="setTool('rect')" class="tool-btn p-1.5 px-2 rounded hover:bg-figma-hover transition" title="Rectangle (R)">
+          <i class="fa-regular font-bold fa-square"></i>
+        </button>
+
+        <!-- Ellipse Tool (O) -->
+        <button id="tool-circle" onclick="setTool('circle')" class="tool-btn p-1.5 px-2 rounded hover:bg-figma-hover transition" title="Ellipse (O)">
+          <i class="fa-regular fa-circle"></i>
+        </button>
+
+        <!-- Text Tool (T) -->
+        <button id="tool-text" onclick="setTool('text')" class="tool-btn p-1.5 px-2 rounded hover:bg-figma-hover transition" title="Text (T)">
+          <span class="font-bold font-serif text-sm leading-none">T</span>
+        </button>
+
+        <!-- Hand / Pan Tool (H) -->
+        <button id="tool-hand" onclick="setTool('hand')" class="tool-btn p-1.5 px-2 rounded hover:bg-figma-hover transition" title="Hand (H)">
+          <i class="fa-regular fa-hand"></i>
+        </button>
+
+        <!-- Image Import (I) -->
+        <button id="tool-image" onclick="importImage()" class="tool-btn p-1.5 px-2 rounded hover:bg-figma-hover transition" title="Import image (I)">
+          <i class="fa-regular fa-image"></i>
+        </button>
+
+        <!-- Comment Tool -->
+        <button class="tool-btn p-1.5 px-2 rounded hover:bg-figma-hover opacity-60 transition" title="Comment">
+          <i class="fa-regular fa-comment"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Center: File Title & Action Bar -->
+    <div class="flex items-center space-x-3">
+      <div class="flex items-center space-x-2 bg-figma-darker/60 px-3 py-1 rounded text-xs border border-figma-border/50">
+        <span id="file-title-display" class="font-medium text-white cursor-pointer hover:underline" onclick="renameProject()">Game Test</span>
+        <span class="text-figma-muted text-[10px] bg-figma-border px-1.5 rounded">Draft</span>
+        <span id="save-indicator" class="text-figma-muted text-[10px] flex items-center space-x-1 px-1.5" title="Автосохранение в браузере">
+          <i id="save-indicator-icon" class="fa-solid fa-cloud"></i>
+          <span id="save-indicator-text">Сохранено</span>
+        </span>
+      </div>
+
+      <!-- Action Components / Boolean operations (contextual) -->
+      <div id="context-actions" class="hidden flex items-center space-x-1 bg-figma-darker/40 p-0.5 rounded border border-figma-border/50">
+        <button onclick="createComponents()" class="p-1 px-2 hover:bg-figma-hover rounded text-figma-muted hover:text-white" title="Create Component">
+          <i class="fa-solid fa-cubes"></i>
+        </button>
+        <button onclick="useAsMask()" class="p-1 px-2 hover:bg-figma-hover rounded text-figma-muted hover:text-white" title="Use as Mask">
+          <i class="fa-solid fa-circle-half-stroke"></i>
+        </button>
+        <button onclick="booleanUnion()" class="p-1 px-2 hover:bg-figma-hover rounded text-figma-muted hover:text-white" title="Boolean Groups">
+          <i class="fa-solid fa-object-group"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Right: User Avatar, Share, Play (Present), Zoom, Dev Mode -->
+    <div class="flex items-center space-x-2">
+      <!-- Dev Mode Toggle -->
+      <button class="p-1 px-2 bg-figma-darker hover:bg-figma-hover border border-figma-border rounded text-emerald-400 flex items-center space-x-1" title="Dev Mode">
+        <i class="fa-solid fa-code text-[11px]"></i>
+      </button>
+
+      <!-- Avatars -->
+      <div class="flex -space-x-1">
+        <div class="w-6 h-6 rounded-full bg-purple-600 border border-figma-panel flex items-center justify-center font-bold text-[10px]">S</div>
+        <div class="w-6 h-6 rounded-full bg-pink-600 border border-figma-panel flex items-center justify-center font-bold text-[10px]">A</div>
+      </div>
+
+      <!-- Share Button -->
+      <button onclick="shareProject()" class="bg-figma-blue hover:bg-figma-blueHover text-white px-3 py-1 rounded font-medium text-xs flex items-center space-x-1 shadow transition">
+        <span>Share</span>
+      </button>
+
+      <!-- Present / Play Button -->
+      <button onclick="presentPrototype()" class="p-1.5 px-2 bg-figma-hover hover:bg-figma-active text-white rounded transition" title="Present (Prototype)">
+        <i class="fa-solid fa-play text-xs"></i>
+      </button>
+
+      <!-- Undo / Redo -->
+      <div class="flex items-center space-x-0.5 bg-figma-darker/40 p-0.5 rounded border border-figma-border/50">
+        <button id="undo-btn" onclick="undo()" class="p-1.5 px-2 hover:bg-figma-hover rounded text-figma-muted hover:text-white transition disabled:opacity-30 disabled:cursor-not-allowed" title="Undo (Ctrl+Z)">
+          <i class="fa-solid fa-rotate-left text-[11px]"></i>
+        </button>
+        <button id="redo-btn" onclick="redo()" class="p-1.5 px-2 hover:bg-figma-hover rounded text-figma-muted hover:text-white transition disabled:opacity-30 disabled:cursor-not-allowed" title="Redo (Ctrl+Shift+Z)">
+          <i class="fa-solid fa-rotate-right text-[11px]"></i>
+        </button>
+      </div>
+
+      <!-- Zoom Controls -->
+      <div class="flex items-center bg-figma-darker rounded border border-figma-border overflow-visible">
+        <button onclick="zoomBy(0.8)" class="px-2 py-1 hover:bg-figma-hover text-figma-muted hover:text-white" title="Zoom out">
+          <i class="fa-solid fa-minus text-[10px]"></i>
+        </button>
+        <div class="relative group">
+          <button id="zoom-text" class="px-2 py-1 hover:bg-figma-hover text-xs flex items-center space-x-1">
+            <span id="zoom-value">100%</span>
+            <i class="fa-solid fa-chevron-down text-[9px] opacity-70"></i>
+          </button>
+          <div class="absolute right-0 top-full mt-1 bg-figma-panel border border-figma-border rounded shadow-xl hidden group-hover:block w-32 py-1 z-50">
+            <button onclick="setZoom(0.5)" class="w-full text-left px-3 py-1 hover:bg-figma-hover text-xs">50%</button>
+            <button onclick="setZoom(0.75)" class="w-full text-left px-3 py-1 hover:bg-figma-hover text-xs">75%</button>
+            <button onclick="setZoom(1.0)" class="w-full text-left px-3 py-1 hover:bg-figma-hover text-xs">100%</button>
+            <button onclick="setZoom(1.5)" class="w-full text-left px-3 py-1 hover:bg-figma-hover text-xs">150%</button>
+            <button onclick="setZoom(2.0)" class="w-full text-left px-3 py-1 hover:bg-figma-hover text-xs">200%</button>
+            <button onclick="resetZoomPan()" class="w-full text-left px-3 py-1 hover:bg-figma-hover text-xs border-t border-figma-border mt-1 pt-1">Zoom to Fit</button>
+          </div>
+        </div>
+        <button onclick="zoomBy(1.25)" class="px-2 py-1 hover:bg-figma-hover text-figma-muted hover:text-white" title="Zoom in">
+          <i class="fa-solid fa-plus text-[10px]"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Document Tabs Bar -->
+  <div class="h-7 bg-figma-darker border-b border-figma-border flex items-center px-2 text-xs space-x-1 shrink-0 z-20">
+    <div class="flex items-center space-x-2 bg-figma-panel px-3 py-1 rounded-t border-t border-x border-figma-border text-white text-xs">
+      <i class="fa-solid fa-file-lines text-figma-blue text-[11px]"></i>
+      <span id="tab-file-name">Game Test</span>
+      <button class="hover:text-red-400 ml-2"><i class="fa-solid fa-xmark text-[10px]"></i></button>
+    </div>
+    <button class="p-1 hover:bg-figma-hover rounded text-figma-muted hover:text-white" title="New Tab">
+      <i class="fa-solid fa-plus text-xs"></i>
+    </button>
+  </div>
+
+  <!-- Mobile hint -->
+  <div class="lg:hidden bg-figma-darker border-b border-figma-border px-3 py-1.5 text-[11px] text-figma-muted flex items-center space-x-2 shrink-0">
+    <i class="fa-solid fa-circle-info text-figma-blue"></i>
+    <span>На телефоне доступен только холст. Полный редактор — на компьютере.</span>
+  </div>
+
+  <div class="flex-1 flex overflow-hidden relative">
+    
+    <!-- LEFT SIDEBAR (Pages & Layers) -->
+    <aside id="left-sidebar" class="w-60 bg-figma-panel border-r border-figma-border flex flex-col shrink-0 z-20 transition-all duration-200">
+      <!-- Tabs: Layers / Assets -->
+      <div class="flex border-b border-figma-border text-xs font-medium">
+        <button id="tab-btn-layers" onclick="switchLeftTab('layers')" class="flex-1 py-2 text-center border-b-2 border-figma-blue text-white">Layers</button>
+        <button id="tab-btn-assets" onclick="switchLeftTab('assets')" class="flex-1 py-2 text-center text-figma-muted hover:text-white">Assets</button>
+      </div>
+
+      <!-- Search Input -->
+      <div class="p-2 border-b border-figma-border">
+        <div class="flex items-center bg-figma-darker px-2 py-1 rounded border border-figma-border">
+          <i class="fa-solid fa-magnifying-glass text-figma-muted text-xs mr-2"></i>
+          <input type="text" id="layer-search" oninput="filterLayers(this.value)" placeholder="Search layers..." class="bg-transparent text-xs w-full focus:outline-none text-white placeholder-figma-muted">
+        </div>
+      </div>
+
+      <!-- Layers View Content -->
+      <div id="view-layers" class="flex-1 flex flex-col overflow-hidden">
+        
+        <!-- PAGES SECTION -->
+        <div class="border-b border-figma-border">
+          <div class="flex items-center justify-between px-3 py-1.5 text-xs text-figma-muted hover:text-white cursor-pointer select-none" onclick="togglePagesSection()">
+            <div class="flex items-center space-x-1.5 font-semibold">
+              <i id="pages-chevron" class="fa-solid fa-chevron-down text-[10px]"></i>
+              <span>Pages</span>
+            </div>
+            <button onclick="event.stopPropagation(); addNewPage()" class="hover:bg-figma-hover p-1 rounded text-white" title="Add Page">
+              <i class="fa-solid fa-plus text-[10px]"></i>
+            </button>
+          </div>
+
+          <!-- Page List -->
+          <div id="pages-list" class="pb-1 max-h-36 overflow-y-auto">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- LAYERS TREE SECTION -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+          <div class="px-3 py-1 text-[11px] font-semibold text-figma-muted uppercase tracking-wider bg-figma-darker/30 flex justify-between items-center">
+            <span>Layer Tree</span>
+            <div class="flex space-x-1 text-xs">
+              <button onclick="moveSelectedLayerUp()" class="hover:text-white p-0.5" title="Move Up"><i class="fa-solid fa-arrow-up text-[10px]"></i></button>
+              <button onclick="moveSelectedLayerDown()" class="hover:text-white p-0.5" title="Move Down"><i class="fa-solid fa-arrow-down text-[10px]"></i></button>
+              <button onclick="duplicateSelectedLayer()" class="hover:text-white p-0.5" title="Duplicate"><i class="fa-regular fa-copy text-[10px]"></i></button>
+              <button onclick="deleteSelectedLayer()" class="hover:text-red-400 p-0.5" title="Delete"><i class="fa-regular fa-trash-can text-[10px]"></i></button>
+            </div>
+          </div>
+
+          <div id="layers-tree" class="flex-1 overflow-y-auto py-1">
+            <!-- Dynamic Layers Tree -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Assets View Content (Hidden by default) -->
+      <div id="view-assets" class="hidden flex-1 p-3 text-xs text-figma-muted">
+        <div class="text-center py-6">
+          <i class="fa-solid fa-cubes text-3xl mb-2 text-figma-border"></i>
+          <p class="font-medium text-white">No Local Components</p>
+          <p class="text-[11px] mt-1">Create a component to reuse UI elements across pages.</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTRAL CANVAS AREA -->
+    <main id="canvas-container" class="flex-1 relative bg-figma-canvas overflow-hidden tool-select" onmousedown="handleCanvasMouseDown(event)" onmousemove="handleCanvasMouseMove(event)" onmouseup="handleCanvasMouseUp(event)" onwheel="handleCanvasWheel(event)">
+      
+      <!-- Horizontal Ruler -->
+      <div id="ruler-h" class="absolute top-0 left-0 right-0 h-5 bg-figma-panel border-b border-figma-border z-10 flex items-center overflow-hidden pointer-events-none select-none text-[9px] text-figma-muted">
+        <!-- Ruler ticks dynamically calculated -->
+      </div>
+
+      <!-- Vertical Ruler -->
+      <div id="ruler-v" class="absolute top-5 left-0 bottom-0 w-5 bg-figma-panel border-r border-figma-border z-10 flex flex-col items-center overflow-hidden pointer-events-none select-none text-[9px] text-figma-muted">
+        <!-- Ruler ticks dynamically calculated -->
+      </div>
+
+      <!-- Ruler Top-Left Corner Box -->
+      <div class="ruler-corner absolute top-0 left-0 w-5 h-5 bg-figma-panel border-r border-b border-figma-border z-20"></div>
+
+      <!-- Canvas Transform Surface -->
+      <div id="canvas-surface" class="absolute top-0 left-0 w-full h-full origin-top-left">
+        <!-- Canvas Elements Container -->
+        <div id="canvas-content" class="absolute top-0 left-0 w-full h-full pointer-events-auto">
+          <!-- Rendered layers go here dynamically -->
+        </div>
+
+        <!-- Bounding Box / Selection Overlay -->
+        <div id="selection-box" class="absolute hidden border-2 border-figma-blue pointer-events-none z-40">
+          <!-- Dimensions Badge (Exact Figma style blue tag) -->
+          <div id="selection-dimensions" class="absolute -bottom-6 left-1/2 -translate-x-1/2 bg-figma-blue text-white text-[10px] font-mono px-1.5 py-0.5 rounded shadow pointer-events-none whitespace-nowrap">
+            1232 × 472
+          </div>
+          
+          <!-- Interactive Resize Handles -->
+          <div class="resize-handle nw pointer-events-auto" onmousedown="startResize(event, 'nw')"></div>
+          <div class="resize-handle n  pointer-events-auto" onmousedown="startResize(event, 'n')"></div>
+          <div class="resize-handle ne pointer-events-auto" onmousedown="startResize(event, 'ne')"></div>
+          <div class="resize-handle e  pointer-events-auto" onmousedown="startResize(event, 'e')"></div>
+          <div class="resize-handle se pointer-events-auto" onmousedown="startResize(event, 'se')"></div>
+          <div class="resize-handle s  pointer-events-auto" onmousedown="startResize(event, 's')"></div>
+          <div class="resize-handle sw pointer-events-auto" onmousedown="startResize(event, 'sw')"></div>
+          <div class="resize-handle w  pointer-events-auto" onmousedown="startResize(event, 'w')"></div>
+        </div>
+      </div>
+
+      <!-- Bottom Right Coordinates & Quick Controls -->
+      <div class="absolute bottom-3 right-3 bg-figma-panel/90 border border-figma-border backdrop-blur rounded px-3 py-1 text-[11px] text-figma-muted z-20 flex items-center space-x-3">
+        <div>X: <span id="cursor-x" class="text-white font-mono">0</span> Y: <span id="cursor-y" class="text-white font-mono">0</span></div>
+        <div class="h-3 w-[1px] bg-figma-border"></div>
+        <button onclick="resetZoomPan()" class="hover:text-white" title="Reset View">Fit View</button>
+      </div>
+    </main>
+
+    <!-- RIGHT SIDEBAR (Properties Panel) -->
+    <aside id="right-sidebar" class="w-64 bg-figma-panel border-l border-figma-border flex flex-col shrink-0 z-20">
+      
+      <!-- Inspector Mode Tabs: Design | Prototype -->
+      <div class="flex border-b border-figma-border text-xs font-medium">
+        <button id="tab-btn-design" onclick="switchRightTab('design')" class="flex-1 py-2 text-center border-b-2 border-figma-blue text-white">Design</button>
+        <button id="tab-btn-prototype" onclick="switchRightTab('prototype')" class="flex-1 py-2 text-center text-figma-muted hover:text-white">Prototype</button>
+      </div>
+
+      <!-- DESIGN INSPECTOR PANEL -->
+      <div id="view-design" class="flex-1 overflow-y-auto p-3 space-y-4 text-xs">
+        
+        <!-- Alignment Controls -->
+        <div class="flex items-center justify-between bg-figma-darker/40 p-1 rounded border border-figma-border/60">
+          <button onclick="alignSelected('left')" class="p-1.5 hover:bg-figma-hover rounded text-figma-muted hover:text-white" title="Align Left"><i class="fa-solid fa-align-left"></i></button>
+          <button onclick="alignSelected('center-h')" class="p-1.5 hover:bg-figma-hover rounded text-figma-muted hover:text-white" title="Align Horizontal Centers"><i class="fa-solid fa-align-center"></i></button>
+          <button onclick="alignSelected('right')" class="p-1.5 hover:bg-figma-hover rounded text-figma-muted hover:text-white" title="Align Right"><i class="fa-solid fa-align-right"></i></button>
+          <div class="h-4 w-[1px] bg-figma-border"></div>
+          <button onclick="alignSelected('top')" class="p-1.5 hover:bg-figma-hover rounded text-figma-muted hover:text-white" title="Align Top"><i class="fa-solid fa-align-left rotate-90"></i></button>
+          <button onclick="alignSelected('center-v')" class="p-1.5 hover:bg-figma-hover rounded text-figma-muted hover:text-white" title="Align Vertical Centers"><i class="fa-solid fa-align-center rotate-90"></i></button>
+          <button onclick="alignSelected('bottom')" class="p-1.5 hover:bg-figma-hover rounded text-figma-muted hover:text-white" title="Align Bottom"><i class="fa-solid fa-align-right rotate-90"></i></button>
+        </div>
+
+        <!-- Position & Dimensions (X, Y, W, H, Angle, Radius) -->
+        <div class="space-y-2">
+          <div class="grid grid-cols-2 gap-2">
+            <!-- X Position -->
+            <div class="flex items-center bg-figma-darker px-2 py-1 rounded border border-figma-border">
+              <span class="text-figma-muted mr-2 font-mono text-[11px]">X</span>
+              <input type="number" id="prop-x" onchange="updateSelectedProp('x', this.value)" class="bg-transparent text-white w-full focus:outline-none font-mono text-xs">
+            </div>
+            <!-- Y Position -->
+            <div class="flex items-center bg-figma-darker px-2 py-1 rounded border border-figma-border">
+              <span class="text-figma-muted mr-2 font-mono text-[11px]">Y</span>
+              <input type="number" id="prop-y" onchange="updateSelectedProp('y', this.value)" class="bg-transparent text-white w-full focus:outline-none font-mono text-xs">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <!-- Width -->
+            <div class="flex items-center bg-figma-darker px-2 py-1 rounded border border-figma-border">
+              <span class="text-figma-muted mr-2 font-mono text-[11px]">W</span>
+              <input type="number" id="prop-w" onchange="updateSelectedProp('width', this.value)" class="bg-transparent text-white w-full focus:outline-none font-mono text-xs">
+            </div>
+            <!-- Height -->
+            <div class="flex items-center bg-figma-darker px-2 py-1 rounded border border-figma-border">
+              <span class="text-figma-muted mr-2 font-mono text-[11px]">H</span>
+              <input type="number" id="prop-h" onchange="updateSelectedProp('height', this.value)" class="bg-transparent text-white w-full focus:outline-none font-mono text-xs">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <!-- Rotation Angle -->
+            <div class="flex items-center bg-figma-darker px-2 py-1 rounded border border-figma-border">
+              <i class="fa-solid fa-rotate text-figma-muted text-[10px] mr-2"></i>
+              <input type="number" id="prop-rotation" onchange="updateSelectedProp('rotation', this.value)" placeholder="0°" class="bg-transparent text-white w-full focus:outline-none font-mono text-xs">
+            </div>
+            <!-- Corner Radius -->
+            <div class="flex items-center bg-figma-darker px-2 py-1 rounded border border-figma-border">
+              <i class="fa-regular fa-square text-figma-muted text-[10px] mr-2"></i>
+              <input type="number" id="prop-radius" onchange="updateSelectedProp('radius', this.value)" placeholder="0" class="bg-transparent text-white w-full focus:outline-none font-mono text-xs">
+            </div>
+          </div>
+        </div>
+
+        <div class="h-[1px] bg-figma-border"></div>
+
+        <!-- AUTO LAYOUT SECTION -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-white">Auto layout</span>
+            <button onclick="toggleAutoLayout()" class="hover:bg-figma-hover p-1 rounded text-figma-muted hover:text-white" title="Toggle Auto Layout">
+              <i class="fa-solid fa-plus text-xs"></i>
+            </button>
+          </div>
+          
+          <div id="autolayout-controls" class="space-y-2 hidden">
+            <div class="flex items-center justify-between bg-figma-darker p-1 rounded border border-figma-border">
+              <!-- Direction -->
+              <div class="flex space-x-1">
+                <button id="al-dir-row" onclick="setAutoLayoutDir('row')" class="p-1 px-2 rounded bg-figma-active text-white" title="Horizontal Direction">
+                  <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                </button>
+                <button id="al-dir-col" onclick="setAutoLayoutDir('col')" class="p-1 px-2 rounded text-figma-muted hover:text-white" title="Vertical Direction">
+                  <i class="fa-solid fa-[#18a0fb] fa-arrow-down text-[10px]"></i>
+                </button>
+              </div>
+
+              <!-- Gap -->
+              <div class="flex items-center w-20 bg-figma-panel px-1.5 py-0.5 rounded border border-figma-border">
+                <i class="fa-solid fa-[#18a0fb] fa-arrows-left-right text-[9px] text-figma-muted mr-1"></i>
+                <input type="number" id="prop-gap" onchange="updateAutoLayout('gap', this.value)" placeholder="0" class="bg-transparent text-white w-full text-xs font-mono focus:outline-none">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="h-[1px] bg-figma-border"></div>
+
+        <!-- LAYER / OPACITY SECTION -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-white">Layer</span>
+            <button onclick="toggleLayerVisibility()" class="hover:bg-figma-hover p-1 rounded text-figma-muted hover:text-white">
+              <i id="layer-vis-icon" class="fa-regular fa-eye text-xs"></i>
+            </button>
+          </div>
+          <div class="flex items-center space-x-2">
+            <select id="prop-blend" onchange="updateSelectedProp('blend', this.value)" class="bg-figma-darker border border-figma-border text-white text-xs rounded px-2 py-1 flex-1 focus:outline-none">
+              <option value="normal">Pass through</option>
+              <option value="multiply">Multiply</option>
+              <option value="screen">Screen</option>
+              <option value="overlay">Overlay</option>
+              <option value="darken">Darken</option>
+              <option value="lighten">Lighten</option>
+            </select>
+            <div class="flex items-center w-20 bg-figma-darker px-2 py-1 rounded border border-figma-border">
+              <input type="number" id="prop-opacity" min="0" max="100" onchange="updateSelectedProp('opacity', this.value)" class="bg-transparent text-white w-full text-xs font-mono focus:outline-none">
+              <span class="text-figma-muted text-[10px]">%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="h-[1px] bg-figma-border"></div>
+
+        <!-- FILL SECTION -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-white">Fill</span>
+            <button onclick="addFill()" class="hover:bg-figma-hover p-1 rounded text-figma-muted hover:text-white">
+              <i class="fa-solid fa-plus text-xs"></i>
+            </button>
+          </div>
+          <div class="flex items-center space-x-2 bg-figma-darker p-1.5 rounded border border-figma-border">
+            <input type="color" id="prop-fill-color" onchange="updateSelectedProp('fill', this.value)" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent">
+            <input type="text" id="prop-fill-hex" onchange="updateSelectedProp('fill', this.value)" class="bg-transparent text-white uppercase font-mono text-xs flex-1 focus:outline-none">
+            <span class="text-figma-muted text-[11px] font-mono">100%</span>
+          </div>
+        </div>
+
+        <div class="h-[1px] bg-figma-border"></div>
+
+        <!-- STROKE SECTION -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-white">Stroke</span>
+            <button onclick="addStroke()" class="hover:bg-figma-hover p-1 rounded text-figma-muted hover:text-white">
+              <i class="fa-solid fa-plus text-xs"></i>
+            </button>
+          </div>
+          <div class="flex items-center space-x-2 bg-figma-darker p-1.5 rounded border border-figma-border">
+            <input type="color" id="prop-stroke-color" onchange="updateSelectedProp('strokeColor', this.value)" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent">
+            <input type="text" id="prop-stroke-hex" onchange="updateSelectedProp('strokeColor', this.value)" class="bg-transparent text-white uppercase font-mono text-xs flex-1 focus:outline-none">
+            <div class="flex items-center w-12 bg-figma-panel px-1 py-0.5 rounded border border-figma-border">
+              <input type="number" id="prop-stroke-width" onchange="updateSelectedProp('strokeWidth', this.value)" class="bg-transparent text-white w-full text-xs font-mono focus:outline-none">
+            </div>
+          </div>
+        </div>
+
+        <div class="h-[1px] bg-figma-border"></div>
+
+        <!-- TEXT SECTION (shown for text layers) -->
+        <div id="text-section" class="hidden space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-white">Text</span>
+            <span class="text-[10px] text-figma-muted">2× клик по тексту</span>
+          </div>
+          <div class="flex items-center bg-figma-darker px-2 py-1 rounded border border-figma-border">
+            <i class="fa-solid fa-font text-figma-muted text-[10px] mr-2"></i>
+            <input type="number" id="prop-font-size" min="6" max="400" onchange="updateSelectedProp('fontSize', this.value)" placeholder="24" class="bg-transparent text-white w-full focus:outline-none font-mono text-xs">
+            <span class="text-figma-muted text-[10px]">px</span>
+          </div>
+          <textarea id="prop-text" rows="3" onchange="updateSelectedProp('text', this.value)" class="w-full bg-figma-darker border border-figma-border text-white rounded px-2 py-1.5 text-xs focus:outline-none focus:border-figma-blue resize-y" placeholder="Текст…"></textarea>
+          <div class="h-[1px] bg-figma-border"></div>
+        </div>
+
+        <!-- IMAGE SECTION (shown for image layers) -->
+        <div id="image-section" class="hidden space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-white">Image</span>
+            <span id="image-meta" class="text-[10px] text-figma-muted"></span>
+          </div>
+          <button id="remove-bg-btn" onclick="removeBackground()" class="w-full bg-figma-darker hover:bg-figma-hover border border-figma-border py-1.5 rounded text-white font-medium text-xs shadow transition flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-wait">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span>Убрать фон</span>
+          </button>
+          <p class="text-[10px] text-figma-muted leading-relaxed">Модель удаления фона загружается по требованию (первый запуск может занять до 15 секунд).</p>
+          <div class="h-[1px] bg-figma-border"></div>
+        </div>
+
+        <!-- EFFECTS SECTION -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-white">Effects</span>
+            <button onclick="addEffect()" class="hover:bg-figma-hover p-1 rounded text-figma-muted hover:text-white">
+              <i class="fa-solid fa-plus text-xs"></i>
+            </button>
+          </div>
+          <div id="effects-list" class="space-y-1 text-figma-muted text-[11px]">
+            <!-- Rendered effects -->
+            <div class="flex items-center justify-between bg-figma-darker p-1.5 rounded border border-figma-border">
+              <div class="flex items-center space-x-2">
+                <i class="fa-solid fa-sun text-[10px]"></i>
+                <span class="text-white">Drop shadow</span>
+              </div>
+              <span class="font-mono text-[10px]">0 4 10</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="h-[1px] bg-figma-border"></div>
+
+        <!-- EXPORT SECTION -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-white">Export</span>
+            <button onclick="exportSelected()" class="hover:bg-figma-hover p-1 rounded text-figma-muted hover:text-white">
+              <i class="fa-solid fa-plus text-xs"></i>
+            </button>
+          </div>
+          <button onclick="exportSelected()" class="w-full bg-figma-darker hover:bg-figma-hover border border-figma-border py-1.5 rounded text-white font-medium text-xs shadow transition flex items-center justify-center space-x-2">
+            <i class="fa-solid fa-download"></i>
+            <span>Export Selection · PNG 2×</span>
+          </button>
+          <button onclick="exportPage()" class="w-full bg-figma-darker hover:bg-figma-hover border border-figma-border py-1.5 rounded text-white font-medium text-xs shadow transition flex items-center justify-center space-x-2">
+            <i class="fa-regular fa-file-image"></i>
+            <span>Export Page · PNG 2×</span>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- PROTOTYPE INSPECTOR PANEL (Hidden by default) -->
+      <div id="view-prototype" class="hidden flex-1 overflow-y-auto p-3 space-y-4 text-xs">
+        <div class="space-y-3">
+          <span class="font-semibold text-white block">Interactions</span>
+          <div class="bg-figma-darker p-2 rounded border border-figma-border space-y-2">
+            <div class="flex items-center justify-between text-figma-muted">
+              <span>Trigger</span>
+              <select class="bg-figma-panel border border-figma-border text-white text-xs rounded px-1.5 py-0.5">
+                <option>On click</option>
+                <option>On drag</option>
+                <option>While hovering</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-between text-figma-muted">
+              <span>Action</span>
+              <select class="bg-figma-panel border border-figma-border text-white text-xs rounded px-1.5 py-0.5">
+                <option>Navigate to</option>
+                <option>Open overlay</option>
+                <option>Scroll to</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-between text-figma-muted">
+              <span>Destination</span>
+              <select id="proto-destination" class="bg-figma-panel border border-figma-border text-white text-xs rounded px-1.5 py-0.5">
+                <option value="">None</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+  <script>
+    // ============================================================
+    // PixelForge editor — Figma-like UI + infinite canvas engine
+    // ============================================================
+    const STORAGE_KEY = 'figma_clone_state';
+
+    // Initial project matching the "Jungle Runner" design
+    let state = {
+      projectName: "Game Test",
+      activePageId: "page-1",
+      activeTool: "select",
+      zoom: 1.0,
+      pan: { x: 300, y: 120 },
+      selectedIds: [],
+      pages: [
+        {
+          id: "page-1",
+          name: "Jungle Runner",
+          layers: [
+            {
+              id: "group-jungle",
+              name: "Jungle Runner Cards",
+              type: "frame",
+              x: 0,
+              y: 0,
+              width: 1232,
+              height: 472,
+              fill: "#1e1e1e",
+              strokeColor: "#18a0fb",
+              strokeWidth: 0,
+              radius: 4,
+              opacity: 100,
+              visible: true,
+              children: [
+                { id: "plx-1", name: "plx-1", type: "rect", x: 0, y: 0, width: 384, height: 216, fill: "#9de3c2", strokeColor: "transparent", strokeWidth: 0, radius: 4, opacity: 100, visible: true },
+                { id: "plx-2", name: "plx-2", type: "rect", x: 424, y: 0, width: 384, height: 216, fill: "#52ab98", strokeColor: "transparent", strokeWidth: 0, radius: 4, opacity: 100, visible: true },
+                { id: "plx-3", name: "plx-3", type: "rect", x: 848, y: 0, width: 384, height: 216, fill: "#2b6777", strokeColor: "transparent", strokeWidth: 0, radius: 4, opacity: 100, visible: true },
+                { id: "plx-4", name: "plx-4", type: "rect", x: 0, y: 256, width: 384, height: 216, fill: "#1f404e", strokeColor: "transparent", strokeWidth: 0, radius: 4, opacity: 100, visible: true },
+                { id: "plx-5", name: "plx-5", type: "rect", x: 424, y: 256, width: 384, height: 216, fill: "#132832", strokeColor: "transparent", strokeWidth: 0, radius: 4, opacity: 100, visible: true }
+              ]
+            }
+          ]
+        },
+        { id: "page-2", name: "jungle runner", layers: [] },
+        { id: "page-3", name: "Page 1", layers: [] },
+        { id: "page-4", name: "Pong", layers: [] }
+      ]
+    };
+
+    // Interaction flags
+    let isPanning = false;
+    let isDraggingElement = false;
+    let isResizing = false;
+    let isDrawing = false;
+    let spaceDown = false;
+    let pendingDeselect = false;
+    let currentResizeHandle = null;
+    let dragStart = { x: 0, y: 0 };
+    let elementStartPos = { x: 0, y: 0, w: 0, h: 0 };
+    let newElement = null;
+    let drawOrigin = { x: 0, y: 0 };
+    let didMove = false;
+    let clipboard = null;
+    let textEditor = null;
+    let layerFilter = '';
+    let autosaveTimer = null;
+
+    // History
+    let history = [];
+    let historyIndex = -1;
+
+    // ============================================================
+    // Helpers
+    // ============================================================
+    function uid(prefix = 'layer') {
+      return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function deepClone(value) {
+      return JSON.parse(JSON.stringify(value));
+    }
+
+    function escapeHtml(value = '') {
+      return String(value).replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function toHex(color) {
+      if (!color || color === 'transparent') return '#ffffff';
+      if (color[0] === '#') {
+        if (color.length === 7) return color;
+        if (color.length === 4) return `#${color[1]}${color[1]}${color[2]}${color[2]}${color[3]}${color[3]}`;
+        return '#ffffff';
+      }
+      const match = color.match(/\d+/g);
+      if (!match || match.length < 3) return '#ffffff';
+      return '#' + match.slice(0, 3).map(n => Number(n).toString(16).padStart(2, '0')).join('');
+    }
+
+    function slugify(value = '') {
+      return String(value).trim().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'pixelforge';
+    }
+
+    function getActivePage() {
+      return state.pages.find(p => p.id === state.activePageId) || state.pages[0];
+    }
+
+    function findLayerById(id, list = getActivePage().layers) {
+      for (const item of list) {
+        if (item.id === id) return item;
+        if (item.children) {
+          const found = findLayerById(id, item.children);
+          if (found) return found;
+        }
+      }
+      return null;
+    }
+
+    // Returns { list, index, layer, parent } for a layer at any nesting level
+    function findLayerContainer(id, list = getActivePage().layers, parent = null) {
+      for (let index = 0; index < list.length; index++) {
+        const item = list[index];
+        if (item.id === id) return { list, index, layer: item, parent };
+        if (item.children) {
+          const found = findLayerContainer(id, item.children, item);
+          if (found) return found;
+        }
+      }
+      return null;
+    }
+
+    // Absolute (page-space) position, accounting for parent frames
+    function getAbsoluteOffset(id, list = getActivePage().layers, ox = 0, oy = 0) {
+      for (const item of list) {
+        if (item.id === id) return { x: ox + (item.x || 0), y: oy + (item.y || 0) };
+        if (item.children) {
+          const found = getAbsoluteOffset(id, item.children, ox + (item.x || 0), oy + (item.y || 0));
+          if (found) return found;
+        }
+      }
+      return null;
+    }
+
+    function layerMatches(layer, query) {
+      if (!query) return true;
+      if ((layer.name || '').toLowerCase().includes(query)) return true;
+      return (layer.children || []).some(child => layerMatches(child, query));
+    }
+
+    function syncTitle() {
+      const title = document.getElementById('file-title-display');
+      const tab = document.getElementById('tab-file-name');
+      if (title) title.innerText = state.projectName;
+      if (tab) tab.innerText = state.projectName;
+      document.title = `${state.projectName} — PixelForge`;
+    }
+
+    // ============================================================
+    // Persistence & save state
+    // ============================================================
+    function loadSavedState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return;
+        const parsed = JSON.parse(saved);
+        if (!parsed || !Array.isArray(parsed.pages) || !parsed.pages.length) return;
+        state = { ...state, ...parsed };
+        state.selectedIds = [];
+      } catch (error) {
+        console.error('Failed to parse saved state', error);
+      }
+    }
+
+    function setSaveIndicator(mode) {
+      const wrap = document.getElementById('save-indicator');
+      const text = document.getElementById('save-indicator-text');
+      const icon = document.getElementById('save-indicator-icon');
+      if (!wrap || !text || !icon) return;
+      if (mode === 'saving') {
+        text.textContent = 'Сохранение…';
+        icon.className = 'fa-solid fa-cloud-arrow-up';
+        wrap.classList.add('text-figma-blue');
+        wrap.classList.remove('text-figma-muted');
+      } else {
+        text.textContent = 'Сохранено';
+        icon.className = 'fa-solid fa-cloud';
+        wrap.classList.remove('text-figma-blue');
+        wrap.classList.add('text-figma-muted');
+      }
+    }
+
+    function saveState() {
+      setSaveIndicator('saving');
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          projectName: state.projectName,
+          activePageId: state.activePageId,
+          pages: state.pages
+        }));
+      } catch (error) {
+        console.error('Failed to save project', error);
+        showToast('Не удалось сохранить проект', 'error');
+        return;
+      }
+      clearTimeout(autosaveTimer);
+      autosaveTimer = setTimeout(() => setSaveIndicator('saved'), 250);
+    }
+
+    // ============================================================
+    // History (undo / redo)
+    // ============================================================
+    function snapshotState() {
+      return JSON.stringify({
+        projectName: state.projectName,
+        activePageId: state.activePageId,
+        pages: state.pages
+      });
+    }
+
+    function updateHistoryButtons() {
+      const undoBtn = document.getElementById('undo-btn');
+      const redoBtn = document.getElementById('redo-btn');
+      if (undoBtn) undoBtn.disabled = historyIndex <= 0;
+      if (redoBtn) redoBtn.disabled = historyIndex >= history.length - 1;
+    }
+
+    function pushHistory() {
+      const snap = snapshotState();
+      if (history[historyIndex] === snap) {
+        updateHistoryButtons();
+        return;
+      }
+      history = history.slice(0, historyIndex + 1);
+      history.push(snap);
+      if (history.length > 60) history.shift();
+      historyIndex = history.length - 1;
+      updateHistoryButtons();
+    }
+
+    function restoreSnapshot(snap) {
+      try {
+        const data = JSON.parse(snap);
+        const previousSelection = state.selectedIds.slice();
+        state.projectName = data.projectName;
+        state.activePageId = data.activePageId;
+        state.pages = data.pages;
+        state.selectedIds = previousSelection.filter(id => findLayerById(id));
+        syncTitle();
+        renderPagesList();
+        renderLayersTree();
+        renderCanvas();
+        updateInspector();
+      } catch (error) {
+        console.error('Failed to restore snapshot', error);
+      }
+    }
+
+    function undo() {
+      if (historyIndex <= 0) return;
+      historyIndex--;
+      restoreSnapshot(history[historyIndex]);
+      saveState();
+      updateHistoryButtons();
+      showToast('Отменено');
+    }
+
+    function redo() {
+      if (historyIndex >= history.length - 1) return;
+      historyIndex++;
+      restoreSnapshot(history[historyIndex]);
+      saveState();
+      updateHistoryButtons();
+      showToast('Повторено');
+    }
+
+    // ============================================================
+    // Canvas rendering
+    // ============================================================
+    function renderCanvas() {
+      const canvasContent = document.getElementById('canvas-content');
+      const canvasSurface = document.getElementById('canvas-surface');
+
+      canvasSurface.style.transform = `translate(${state.pan.x}px, ${state.pan.y}px) scale(${state.zoom})`;
+
+      // Keep the grid moving with the infinite canvas
+      const container = document.getElementById('canvas-container');
+      if (container) {
+        container.style.backgroundSize = `${24 * state.zoom}px ${24 * state.zoom}px`;
+        container.style.backgroundPosition = `${state.pan.x}px ${state.pan.y}px`;
+      }
+
+      const page = getActivePage();
+      if (canvasContent) {
+        canvasContent.innerHTML = page.layers.map(layer => renderLayerDOM(layer)).join('');
+      }
+
+      updateSelectionOverlay();
+      setupRulers();
+      updateZoomLabel();
+    }
+
+    function renderLayerDOM(layer) {
+      if (layer.visible === false) return '';
+
+      let innerHTML = '';
+      if (layer.children && layer.children.length > 0) {
+        innerHTML = layer.children.map(child => renderLayerDOM(child)).join('');
+      } else if (layer.type === 'text') {
+        innerHTML = `<div class="w-full h-full select-none" style="color:${layer.fill || '#ffffff'};font-size:${layer.fontSize || 16}px;line-height:1.3;white-space:pre-wrap;word-break:break-word;pointer-events:none;">${escapeHtml(layer.text || 'Текст')}</div>`;
+      } else if (layer.type === 'image') {
+        innerHTML = `<img src="${layer.src || ''}" alt="" draggable="false" class="w-full h-full select-none" style="object-fit:${layer.objectFit || 'cover'};pointer-events:none;border-radius:inherit;">`;
+      } else if ((layer.name || '').startsWith('plx-')) {
+        innerHTML = `
+          <div class="w-full h-full relative overflow-hidden rounded opacity-90" style="background: linear-gradient(180deg, ${layer.fill} 0%, #182830 100%);">
+            <svg class="w-full h-full absolute bottom-0 opacity-40" viewBox="0 0 100 50" preserveAspectRatio="none">
+              <path d="M0 50 Q 25 20, 50 40 T 100 30 L 100 50 Z" fill="#ffffff"/>
+            </svg>
+            <div class="absolute bottom-2 left-2 text-[10px] font-mono text-white/70">${escapeHtml(layer.name)}</div>
+          </div>
+        `;
+      }
+
+      const isSelected = state.selectedIds.includes(layer.id);
+      const radius = layer.type === 'circle' ? '50%' : `${layer.radius || 0}px`;
+      const backgroundColor = layer.type === 'frame' || layer.type === 'text' || layer.type === 'image'
+        ? 'transparent'
+        : (layer.fill || 'transparent');
+      const outline = isSelected ? '1.5px solid #18a0fb' : 'none';
+      const shadow = layer.shadow ? '0 12px 30px rgba(0, 0, 0, .4)' : 'none';
+      const blend = layer.blend && layer.blend !== 'normal' ? layer.blend : 'normal';
+
+      return `
+        <div id="dom-${layer.id}"
+             onclick="selectLayerDirect('${layer.id}', event)"
+             ondblclick="startTextEdit(event, '${layer.id}')"
+             class="absolute select-none"
+             style="
+               left: ${layer.x || 0}px;
+               top: ${layer.y || 0}px;
+               width: ${layer.width || 1}px;
+               height: ${layer.height || 1}px;
+               background-color: ${backgroundColor};
+               border-radius: ${radius};
+               opacity: ${(layer.opacity ?? 100) / 100};
+               border: ${layer.strokeWidth || 0}px solid ${layer.strokeColor || 'transparent'};
+               transform: rotate(${layer.rotation || 0}deg);
+               outline: ${outline};
+               box-shadow: ${shadow};
+               mix-blend-mode: ${blend};
+               cursor: inherit;
+             ">
+          ${layer.type === 'frame' ? `<div class="absolute -top-5 left-0 text-[10px] text-figma-muted font-mono select-none pointer-events-none">${escapeHtml(layer.name)}</div>` : ''}
+          ${innerHTML}
+        </div>
+      `;
+    }
+
+    function updateSelectionOverlay() {
+      const box = document.getElementById('selection-box');
+      if (!box) return;
+      if (state.selectedIds.length === 0) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      const primary = findLayerById(state.selectedIds[0]);
+      if (!primary) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      const abs = getAbsoluteOffset(primary.id) || { x: primary.x || 0, y: primary.y || 0 };
+      box.classList.remove('hidden');
+      box.style.left = `${abs.x}px`;
+      box.style.top = `${abs.y}px`;
+      box.style.width = `${primary.width || 1}px`;
+      box.style.height = `${primary.height || 1}px`;
+      box.style.transform = `rotate(${primary.rotation || 0}deg)`;
+
+      const dims = document.getElementById('selection-dimensions');
+      if (dims) dims.innerText = `${Math.round(primary.width || 0)} × ${Math.round(primary.height || 0)}`;
+    }
+
+    // ============================================================
+    // Tools & cursor
+    // ============================================================
+    function setTool(toolName) {
+      state.activeTool = toolName;
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        btn.classList.remove('bg-figma-active', 'text-figma-blue');
+      });
+      const activeBtn = document.getElementById('tool-' + toolName);
+      if (activeBtn) activeBtn.classList.add('bg-figma-active', 'text-figma-blue');
+      updateCanvasCursor();
+    }
+
+    function updateCanvasCursor() {
+      const container = document.getElementById('canvas-container');
+      if (!container) return;
+      let cursor = 'default';
+      if (isPanning) cursor = 'grabbing';
+      else if (spaceDown || state.activeTool === 'hand') cursor = 'grab';
+      else if (['rect', 'frame', 'circle', 'text'].includes(state.activeTool)) cursor = 'crosshair';
+      container.style.cursor = cursor;
+    }
+
+    // ============================================================
+    // Infinite canvas helpers
+    // ============================================================
+    function getSurfaceRect() {
+      return document.getElementById('canvas-surface').getBoundingClientRect();
+    }
+
+    function screenToCanvas(clientX, clientY) {
+      const rect = getSurfaceRect();
+      return {
+        x: (clientX - rect.left) / state.zoom,
+        y: (clientY - rect.top) / state.zoom
+      };
+    }
+
+    function viewportCenterCanvas() {
+      const container = document.getElementById('canvas-container');
+      return {
+        x: (container.clientWidth / 2 - state.pan.x) / state.zoom,
+        y: (container.clientHeight / 2 - state.pan.y) / state.zoom
+      };
+    }
+
+    function updateZoomLabel() {
+      const label = document.getElementById('zoom-value');
+      if (label) label.innerText = `${Math.round(state.zoom * 100)}%`;
+    }
+
+    function zoomAt(focal, factor) {
+      const oldZoom = state.zoom;
+      const newZoom = clamp(oldZoom * factor, 0.1, 8);
+      if (newZoom === oldZoom) return;
+
+      const canvasX = (focal.x - state.pan.x) / oldZoom;
+      const canvasY = (focal.y - state.pan.y) / oldZoom;
+
+      state.zoom = newZoom;
+      state.pan.x = focal.x - canvasX * newZoom;
+      state.pan.y = focal.y - canvasY * newZoom;
+      renderCanvas();
+    }
+
+    function zoomBy(factor) {
+      const container = document.getElementById('canvas-container');
+      zoomAt({ x: container.clientWidth / 2, y: container.clientHeight / 2 }, factor);
+    }
+
+    function setZoom(value) {
+      const target = clamp(Number(value) || 1, 0.1, 8);
+      zoomBy(target / state.zoom);
+    }
+
+    function getPageBounds() {
+      const page = getActivePage();
+      const nodes = [];
+      const walk = (list, ox, oy) => {
+        for (const layer of list) {
+          if (layer.visible === false) continue;
+          const x = ox + (layer.x || 0);
+          const y = oy + (layer.y || 0);
+          nodes.push({ x, y, w: layer.width || 0, h: layer.height || 0 });
+          if (layer.children) walk(layer.children, x, y);
+        }
+      };
+      walk(page.layers, 0, 0);
+      if (!nodes.length) return null;
+
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const node of nodes) {
+        minX = Math.min(minX, node.x);
+        minY = Math.min(minY, node.y);
+        maxX = Math.max(maxX, node.x + node.w);
+        maxY = Math.max(maxY, node.y + node.h);
+      }
+      return { x: minX, y: minY, width: Math.max(1, maxX - minX), height: Math.max(1, maxY - minY) };
+    }
+
+    function resetZoomPan() {
+      const container = document.getElementById('canvas-container');
+      const bounds = getPageBounds();
+
+      if (!bounds) {
+        state.zoom = 1;
+        state.pan = { x: 300, y: 120 };
+        renderCanvas();
+        return;
+      }
+
+      const padding = 80;
+      const availableW = Math.max(120, container.clientWidth - padding * 2);
+      const availableH = Math.max(120, container.clientHeight - padding * 2);
+      const zoom = clamp(Math.min(availableW / bounds.width, availableH / bounds.height), 0.1, 2);
+
+      state.zoom = zoom;
+      state.pan.x = container.clientWidth / 2 - (bounds.x + bounds.width / 2) * zoom;
+      state.pan.y = container.clientHeight / 2 - (bounds.y + bounds.height / 2) * zoom;
+      renderCanvas();
+    }
+
+    function setupRulers() {
+      const rulerH = document.getElementById('ruler-h');
+      const rulerV = document.getElementById('ruler-v');
+      const container = document.getElementById('canvas-container');
+      if (!rulerH || !rulerV || !container) return;
+
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      const step = state.zoom >= 2 ? 50 : state.zoom >= 1 ? 100 : state.zoom >= 0.5 ? 200 : 400;
+
+      let hTicks = '';
+      const startX = Math.floor((-state.pan.x / state.zoom) / step) * step;
+      for (let x = startX; ; x += step) {
+        const screenX = x * state.zoom + state.pan.x;
+        if (screenX > width + step) break;
+        if (screenX >= -2) {
+          hTicks += `<div class="absolute border-l border-figma-border h-2 top-3" style="left:${screenX}px"><span class="absolute -top-3 -left-2">${x}</span></div>`;
+        }
+      }
+      rulerH.innerHTML = hTicks;
+
+      let vTicks = '';
+      const startY = Math.floor((-state.pan.y / state.zoom) / step) * step;
+      for (let y = startY; ; y += step) {
+        const screenY = y * state.zoom + state.pan.y;
+        if (screenY > height + step) break;
+        if (screenY >= -2) {
+          vTicks += `<div class="absolute border-t border-figma-border w-2 left-3" style="top:${screenY}px"><span class="absolute -left-4 -top-1">${y}</span></div>`;
+        }
+      }
+      rulerV.innerHTML = vTicks;
+    }
+
+    // ============================================================
+    // Mouse interaction: pan / draw / select / drag / resize
+    // ============================================================
+    function handleCanvasMouseDown(e) {
+      const target = e.target;
+      const domLayer = target.closest ? target.closest('[id^="dom-"]') : null;
+
+      // Pan with middle mouse, Space held, or hand tool
+      if (e.button === 1 || spaceDown || state.activeTool === 'hand') {
+        e.preventDefault();
+        isPanning = true;
+        didMove = false;
+        dragStart = { x: e.clientX - state.pan.x, y: e.clientY - state.pan.y };
+        updateCanvasCursor();
+        return;
+      }
+
+      // Draw a new shape
+      if (e.button === 0 && ['rect', 'frame', 'circle', 'text'].includes(state.activeTool)) {
+        e.preventDefault();
+        const point = screenToCanvas(e.clientX, e.clientY);
+        const type = state.activeTool;
+        const names = { rect: 'Rectangle', frame: 'Frame', circle: 'Ellipse', text: 'Text' };
+        const count = getActivePage().layers.filter(layer => layer.type === type).length + 1;
+
+        drawOrigin = point;
+        didMove = false;
+        isDrawing = true;
+        newElement = {
+          id: uid('layer'),
+          name: `${names[type]} ${count}`,
+          type,
+          x: point.x,
+          y: point.y,
+          width: 1,
+          height: 1,
+          fill: type === 'circle' ? '#18a0fb' : (type === 'text' ? '#ffffff' : '#52ab98'),
+          strokeColor: 'transparent',
+          strokeWidth: 0,
+          radius: type === 'rect' ? 4 : 0,
+          opacity: 100,
+          rotation: 0,
+          visible: true
+        };
+
+        if (type === 'frame') {
+          newElement.fill = '#1e1e1e';
+          newElement.strokeColor = '#383838';
+          newElement.strokeWidth = 1;
+        }
+        if (type === 'text') {
+          newElement.text = 'Текст';
+          newElement.fontSize = 24;
+        }
+
+        getActivePage().layers.push(newElement);
+        state.selectedIds = [newElement.id];
+        renderLayersTree();
+        renderCanvas();
+        updateInspector();
+        return;
+      }
+
+      // Select and start dragging a layer
+      if (e.button === 0 && domLayer && state.activeTool === 'select') {
+        const id = domLayer.id.slice(4);
+        if (!state.selectedIds.includes(id)) {
+          state.selectedIds = [id];
+          renderLayersTree();
+          renderCanvas();
+          updateInspector();
+        }
+        const primary = findLayerById(id);
+        if (primary) {
+          isDraggingElement = true;
+          didMove = false;
+          dragStart = { x: e.clientX, y: e.clientY };
+          elementStartPos = { x: primary.x || 0, y: primary.y || 0, w: primary.width || 1, h: primary.height || 1 };
+          e.preventDefault();
+        }
+        return;
+      }
+
+      // Click on empty canvas deselects on mouseup
+      if (e.button === 0 && !domLayer) {
+        pendingDeselect = true;
+      }
+    }
+
+    function handleCanvasMouseMove(e) {
+      const point = screenToCanvas(e.clientX, e.clientY);
+      const cursorX = document.getElementById('cursor-x');
+      const cursorY = document.getElementById('cursor-y');
+      if (cursorX) cursorX.innerText = Math.round(point.x);
+      if (cursorY) cursorY.innerText = Math.round(point.y);
+
+      if (isPanning) {
+        const nextX = e.clientX - dragStart.x;
+        const nextY = e.clientY - dragStart.y;
+        if (Math.abs(nextX - state.pan.x) > 0.5 || Math.abs(nextY - state.pan.y) > 0.5) didMove = true;
+        state.pan.x = nextX;
+        state.pan.y = nextY;
+        renderCanvas();
+        return;
+      }
+
+      if (isDrawing && newElement) {
+        newElement.x = Math.min(drawOrigin.x, point.x);
+        newElement.y = Math.min(drawOrigin.y, point.y);
+        newElement.width = Math.max(1, Math.abs(point.x - drawOrigin.x));
+        newElement.height = Math.max(1, Math.abs(point.y - drawOrigin.y));
+        if (newElement.width > 3 || newElement.height > 3) didMove = true;
+        renderCanvas();
+        updateInspector();
+        return;
+      }
+
+      if (isDraggingElement && state.selectedIds.length > 0) {
+        const primary = findLayerById(state.selectedIds[0]);
+        if (primary) {
+          const dx = (e.clientX - dragStart.x) / state.zoom;
+          const dy = (e.clientY - dragStart.y) / state.zoom;
+          if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) didMove = true;
+          primary.x = Math.round(elementStartPos.x + dx);
+          primary.y = Math.round(elementStartPos.y + dy);
+          renderCanvas();
+          updateInspector();
+        }
+        return;
+      }
+
+      if (isResizing && currentResizeHandle && state.selectedIds.length > 0) {
+        const primary = findLayerById(state.selectedIds[0]);
+        if (primary) {
+          const dx = (e.clientX - dragStart.x) / state.zoom;
+          const dy = (e.clientY - dragStart.y) / state.zoom;
+
+          if (currentResizeHandle.includes('e')) primary.width = Math.max(2, elementStartPos.w + dx);
+          if (currentResizeHandle.includes('s')) primary.height = Math.max(2, elementStartPos.h + dy);
+          if (currentResizeHandle.includes('w')) {
+            const nextWidth = Math.max(2, elementStartPos.w - dx);
+            primary.x = elementStartPos.x + (elementStartPos.w - nextWidth);
+            primary.width = nextWidth;
+          }
+          if (currentResizeHandle.includes('n')) {
+            const nextHeight = Math.max(2, elementStartPos.h - dy);
+            primary.y = elementStartPos.y + (elementStartPos.h - nextHeight);
+            primary.height = nextHeight;
+          }
+
+          primary.width = Math.round(primary.width);
+          primary.height = Math.round(primary.height);
+          primary.x = Math.round(primary.x);
+          primary.y = Math.round(primary.y);
+          didMove = true;
+          renderCanvas();
+          updateInspector();
+        }
+      }
+    }
+
+    function handleCanvasMouseUp() {
+      let changed = false;
+
+      if (isPanning) {
+        isPanning = false;
+      }
+
+      if (isDrawing && newElement) {
+        const type = newElement.type;
+        const createdId = newElement.id;
+
+        if (newElement.width < 6 && newElement.height < 6) {
+          const defaults = { rect: [140, 90], frame: [320, 240], circle: [120, 120], text: [200, 36] };
+          const size = defaults[type] || [140, 90];
+          newElement.x = Math.round(drawOrigin.x);
+          newElement.y = Math.round(drawOrigin.y);
+          newElement.width = size[0];
+          newElement.height = size[1];
+        } else {
+          newElement.x = Math.round(newElement.x);
+          newElement.y = Math.round(newElement.y);
+          newElement.width = Math.round(newElement.width);
+          newElement.height = Math.round(newElement.height);
+        }
+
+        isDrawing = false;
+        newElement = null;
+        changed = true;
+        setTool('select');
+        renderLayersTree();
+        renderCanvas();
+        updateInspector();
+
+        if (type === 'text') {
+          setTimeout(() => startTextEdit(null, createdId), 0);
+        }
+      }
+
+      if ((isDraggingElement || isResizing) && didMove) changed = true;
+      isDraggingElement = false;
+      isResizing = false;
+      currentResizeHandle = null;
+
+      if (pendingDeselect && !didMove) {
+        state.selectedIds = [];
+        renderLayersTree();
+        renderCanvas();
+        updateInspector();
+      }
+      pendingDeselect = false;
+
+      if (changed) {
+        pushHistory();
+        saveState();
+      }
+      updateCanvasCursor();
+    }
+
+    function handleCanvasWheel(e) {
+      e.preventDefault();
+      if (e.ctrlKey || e.metaKey) {
+        const container = document.getElementById('canvas-container');
+        const rect = container.getBoundingClientRect();
+        const focal = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        zoomAt(focal, e.deltaY < 0 ? 1.08 : 1 / 1.08);
+      } else {
+        state.pan.x -= e.deltaX || 0;
+        state.pan.y -= e.deltaY || 0;
+        renderCanvas();
+      }
+    }
+
+    function startResize(e, handle) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (state.selectedIds.length === 0) return;
+
+      const primary = findLayerById(state.selectedIds[0]);
+      if (!primary) return;
+
+      isResizing = true;
+      didMove = false;
+      currentResizeHandle = handle;
+      dragStart = { x: e.clientX, y: e.clientY };
+      elementStartPos = {
+        x: primary.x || 0,
+        y: primary.y || 0,
+        w: primary.width || 1,
+        h: primary.height || 1
+      };
+    }
+
+    // ============================================================
+    // Layers panel & pages
+    // ============================================================
+    function renderPagesList() {
+      const list = document.getElementById('pages-list');
+      if (!list) return;
+      list.innerHTML = state.pages.map(page => `
+        <div onclick="selectPage('${page.id}')"
+             ondblclick="event.stopPropagation(); renamePage('${page.id}')"
+             class="flex items-center justify-between px-6 py-1 text-xs cursor-pointer ${page.id === state.activePageId ? 'bg-figma-active text-white font-medium' : 'text-figma-muted hover:text-white hover:bg-figma-hover'}">
+          <span class="truncate">${escapeHtml(page.name)}</span>
+          ${page.id === state.activePageId ? '<i class="fa-solid fa-check text-[10px] text-figma-blue"></i>' : ''}
+        </div>
+      `).join('');
+    }
+
+    function selectPage(id) {
+      state.activePageId = id;
+      state.selectedIds = [];
+      renderPagesList();
+      renderLayersTree();
+      renderCanvas();
+      updateInspector();
+    }
+
+    function addNewPage() {
+      const newId = uid('page');
+      state.pages.push({
+        id: newId,
+        name: `Page ${state.pages.length + 1}`,
+        layers: []
+      });
+      selectPage(newId);
+      pushHistory();
+      saveState();
+    }
+
+    function renamePage(id) {
+      const page = state.pages.find(item => item.id === id);
+      if (!page) return;
+      const name = prompt('Название страницы:', page.name);
+      if (name && name.trim()) {
+        page.name = name.trim();
+        renderPagesList();
+        pushHistory();
+        saveState();
+      }
+    }
+
+    function renderLayersTree() {
+      const container = document.getElementById('layers-tree');
+      if (!container) return;
+      const page = getActivePage();
+      const query = layerFilter.trim().toLowerCase();
+      container.innerHTML = page.layers
+        .map(layer => renderLayerRow(layer, 0, query))
+        .join('');
+    }
+
+    function renderLayerRow(layer, depth, query = '') {
+      if (query && !layerMatches(layer, query)) return '';
+
+      const isSelected = state.selectedIds.includes(layer.id);
+      let icon = 'fa-square';
+      if (layer.type === 'frame') icon = 'fa-hashtag';
+      if (layer.type === 'circle') icon = 'fa-circle';
+      if (layer.type === 'text') icon = 'fa-font';
+      if (layer.type === 'image') icon = 'fa-image';
+      if (layer.component) icon = 'fa-cubes';
+
+      let childrenHTML = '';
+      if (layer.children && layer.children.length > 0) {
+        childrenHTML = layer.children.map(child => renderLayerRow(child, depth + 1, query)).join('');
+      }
+
+      return `
+        <div>
+          <div onclick="selectLayerDirect('${layer.id}', event)"
+               class="flex items-center justify-between px-3 py-1 text-xs cursor-pointer select-none ${isSelected ? 'bg-figma-blue/20 text-figma-blue font-medium' : 'text-figma-muted hover:text-white hover:bg-figma-hover'}"
+               style="padding-left: ${12 + depth * 12}px;">
+            <div class="flex items-center space-x-2 truncate">
+              <i class="fa-solid ${icon} text-[10px]"></i>
+              <span ondblclick="event.stopPropagation(); renameLayer('${layer.id}')" class="truncate text-white">${escapeHtml(layer.name)}</span>
+            </div>
+            <div class="flex items-center space-x-1">
+              <button onclick="event.stopPropagation(); toggleLayerVis('${layer.id}')" class="p-0.5 hover:text-white ${layer.visible === false ? 'text-figma-muted' : 'opacity-0 hover:opacity-100'}" title="Видимость">
+                <i class="fa-regular ${layer.visible === false ? 'fa-eye-slash' : 'fa-eye'} text-[10px]"></i>
+              </button>
+            </div>
+          </div>
+          ${childrenHTML}
+        </div>
+      `;
+    }
+
+    function filterLayers(value) {
+      layerFilter = value || '';
+      renderLayersTree();
+    }
+
+    function selectLayerDirect(id, e) {
+      if (e) e.stopPropagation();
+      state.selectedIds = [id];
+      renderLayersTree();
+      renderCanvas();
+      updateInspector();
+    }
+
+    function toggleLayerVis(id) {
+      const layer = findLayerById(id);
+      if (!layer) return;
+      layer.visible = layer.visible === false;
+      renderLayersTree();
+      renderCanvas();
+      updateInspector();
+      pushHistory();
+      saveState();
+    }
+
+    function renameLayer(id) {
+      const layer = findLayerById(id);
+      if (!layer) return;
+      const name = prompt('Название слоя:', layer.name);
+      if (name && name.trim()) {
+        layer.name = name.trim();
+        renderLayersTree();
+        renderCanvas();
+        pushHistory();
+        saveState();
+      }
+    }
+
+    // ============================================================
+    // Inspector
+    // ============================================================
+    function updateInspector() {
+      const textSection = document.getElementById('text-section');
+      const imageSection = document.getElementById('image-section');
+      const layerVisIcon = document.getElementById('layer-vis-icon');
+
+      if (state.selectedIds.length === 0) {
+        ['prop-x', 'prop-y', 'prop-w', 'prop-h', 'prop-rotation', 'prop-radius', 'prop-opacity',
+          'prop-fill-hex', 'prop-stroke-hex', 'prop-stroke-width', 'prop-font-size', 'prop-text'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = '';
+        });
+        if (textSection) textSection.classList.add('hidden');
+        if (imageSection) imageSection.classList.add('hidden');
+        if (layerVisIcon) layerVisIcon.className = 'fa-regular fa-eye text-xs';
+        return;
+      }
+
+      const primary = findLayerById(state.selectedIds[0]);
+      if (!primary) return;
+
+      const setValue = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.value = value;
+      };
+
+      setValue('prop-x', Math.round(primary.x || 0));
+      setValue('prop-y', Math.round(primary.y || 0));
+      setValue('prop-w', Math.round(primary.width || 0));
+      setValue('prop-h', Math.round(primary.height || 0));
+      setValue('prop-rotation', primary.rotation || 0);
+      setValue('prop-radius', primary.radius || 0);
+      setValue('prop-opacity', primary.opacity ?? 100);
+      setValue('prop-stroke-width', primary.strokeWidth || 0);
+
+      const fillHex = document.getElementById('prop-fill-hex');
+      if (fillHex) fillHex.value = primary.fill || 'transparent';
+      const fillColor = document.getElementById('prop-fill-color');
+      if (fillColor) fillColor.value = toHex(primary.fill);
+
+      const strokeHex = document.getElementById('prop-stroke-hex');
+      if (strokeHex) strokeHex.value = primary.strokeColor || 'transparent';
+      const strokeColor = document.getElementById('prop-stroke-color');
+      if (strokeColor) strokeColor.value = toHex(primary.strokeColor === 'transparent' ? '#ffffff' : primary.strokeColor);
+
+      const isText = primary.type === 'text';
+      if (textSection) textSection.classList.toggle('hidden', !isText);
+      if (isText) {
+        setValue('prop-font-size', primary.fontSize || 24);
+        setValue('prop-text', primary.text || '');
+      }
+
+      const isImage = primary.type === 'image';
+      if (imageSection) imageSection.classList.toggle('hidden', !isImage);
+      if (isImage) {
+        const meta = document.getElementById('image-meta');
+        if (meta) meta.innerText = `${Math.round(primary.width || 0)} × ${Math.round(primary.height || 0)} px`;
+        const bgBtn = document.getElementById('remove-bg-btn');
+        if (bgBtn && !bgBtn.dataset.busy) {
+          bgBtn.disabled = false;
+          bgBtn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i><span>Убрать фон</span>';
+        }
+      }
+
+      if (layerVisIcon) {
+        layerVisIcon.className = `fa-regular ${primary.visible === false ? 'fa-eye-slash' : 'fa-eye'} text-xs`;
+      }
+    }
+
+    function updateSelectedProp(prop, value) {
+      if (state.selectedIds.length === 0) return;
+      const primary = findLayerById(state.selectedIds[0]);
+      if (!primary) return;
+
+      const numeric = ['x', 'y', 'width', 'height', 'rotation', 'radius', 'opacity', 'strokeWidth', 'fontSize'];
+      if (numeric.includes(prop)) {
+        let number = parseFloat(value);
+        if (Number.isNaN(number)) number = 0;
+        if (prop === 'width' || prop === 'height') number = Math.max(1, number);
+        if (prop === 'opacity') number = clamp(number, 0, 100);
+        if (prop === 'fontSize') number = Math.max(6, number);
+        primary[prop] = number;
+      } else if (prop === 'fill' || prop === 'strokeColor' || prop === 'text' || prop === 'blend') {
+        primary[prop] = value;
+      }
+
+      renderCanvas();
+      updateInspector();
+      pushHistory();
+      saveState();
+    }
+
+    function toggleLayerVisibility() {
+      if (state.selectedIds.length === 0) return;
+      const primary = findLayerById(state.selectedIds[0]);
+      if (!primary) return;
+      primary.visible = primary.visible === false;
+      renderLayersTree();
+      renderCanvas();
+      updateInspector();
+      pushHistory();
+      saveState();
+    }
+
+    function addFill() {
+      if (state.selectedIds.length === 0) return;
+      const primary = findLayerById(state.selectedIds[0]);
+      if (!primary) return;
+      if (!primary.fill || primary.fill === 'transparent') primary.fill = '#18a0fb';
+      renderCanvas();
+      updateInspector();
+      pushHistory();
+      saveState();
+    }
+
+    function addStroke() {
+      if (state.selectedIds.length === 0) return;
+      const primary = findLayerById(state.selectedIds[0]);
+      if (!primary) return;
+      primary.strokeColor = primary.strokeColor === 'transparent' ? '#ffffff' : primary.strokeColor;
+      primary.strokeWidth = Math.max(1, primary.strokeWidth || 1);
+      renderCanvas();
+      updateInspector();
+      pushHistory();
+      saveState();
+    }
+
+    function addEffect() {
+      if (state.selectedIds.length === 0) return;
+      const primary = findLayerById(state.selectedIds[0]);
+      if (!primary) return;
+      primary.shadow = !primary.shadow;
+      renderCanvas();
+      pushHistory();
+      saveState();
+      showToast(primary.shadow ? 'Тень добавлена' : 'Тень убрана');
+    }
+
+    // ============================================================
+    // Align / order / duplicate / delete / clipboard
+    // ============================================================
+    function alignSelected(type) {
+      if (state.selectedIds.length === 0) return;
+      const primary = findLayerById(state.selectedIds[0]);
+      if (!primary) return;
+
+      const container = findLayerContainer(primary.id);
+      let parentWidth = 1232;
+      let parentHeight = 472;
+      if (container && container.parent) {
+        parentWidth = container.parent.width || parentWidth;
+        parentHeight = container.parent.height || parentHeight;
+      }
+
+      if (type === 'left') primary.x = 0;
+      if (type === 'center-h') primary.x = Math.round((parentWidth - primary.width) / 2);
+      if (type === 'right') primary.x = parentWidth - primary.width;
+      if (type === 'top') primary.y = 0;
+      if (type === 'center-v') primary.y = Math.round((parentHeight - primary.height) / 2);
+      if (type === 'bottom') primary.y = parentHeight - primary.height;
+
+      renderCanvas();
+      updateInspector();
+      pushHistory();
+      saveState();
+    }
+
+    function moveSelectedLayerUp() {
+      if (state.selectedIds.length === 0) return;
+      const container = findLayerContainer(state.selectedIds[0]);
+      if (!container || container.index <= 0) return;
+      const { list, index } = container;
+      [list[index - 1], list[index]] = [list[index], list[index - 1]];
+      renderLayersTree();
+      renderCanvas();
+      pushHistory();
+      saveState();
+    }
+
+    function moveSelectedLayerDown() {
+      if (state.selectedIds.length === 0) return;
+      const container = findLayerContainer(state.selectedIds[0]);
+      if (!container || container.index >= container.list.length - 1) return;
+      const { list, index } = container;
+      [list[index], list[index + 1]] = [list[index + 1], list[index]];
+      renderLayersTree();
+      renderCanvas();
+      pushHistory();
+      saveState();
+    }
+
+    function reassignIds(layer) {
+      layer.id = uid(layer.type || 'layer');
+      if (Array.isArray(layer.children)) layer.children.forEach(reassignIds);
+      return layer;
+    }
+
+    function duplicateSelectedLayer() {
+      if (state.selectedIds.length === 0) return;
+      const primary = findLayerById(state.selectedIds[0]);
+      if (!primary) return;
+
+      const clone = reassignIds(deepClone(primary));
+      clone.name = `${primary.name} copy`;
+      clone.x = (primary.x || 0) + 24;
+      clone.y = (primary.y || 0) + 24;
+
+      getActivePage().layers.push(clone);
+      state.selectedIds = [clone.id];
+      renderLayersTree();
+      renderCanvas();
+      updateInspector();
+      pushHistory();
+      saveState();
+    }
+
+    function deleteSelectedLayer() {
+      if (state.selectedIds.length === 0) return;
+      const container = findLayerContainer(state.selectedIds[0]);
+      if (!container) return;
+      container.list.splice(container.index, 1);
+      state.selectedIds = [];
+      renderLayersTree();
+      renderCanvas();
+      updateInspector();
+      pushHistory();
+      saveState();
+    }
+
+    function copySelected() {
+      if (state.selectedIds.length === 0) return;
+      const primary = findLayerById(state.selectedIds[0]);
+      if (!primary) return;
+      clipboard = deepClone(primary);
+      showToast('Слой скопирован');
+    }
+
+    function pasteLayer() {
+      if (!clipboard) return;
+      const clone = reassignIds(deepClone(clipboard));
+      clone.name = `${clipboard.name || 'Layer'} copy`;
+      clone.x = (clone.x || 0) + 24;
+      clone.y = (clone.y || 0) + 24;
+      getActivePage().layers.push(clone);
+      state.selectedIds = [clone.id];
+      renderLayersTree();
+      renderCanvas();
+      updateInspector();
+      pushHistory();
+      saveState();
+    }
+
+    // ============================================================
+    // Auto layout / component buttons
+    // ============================================================
+    function toggleAutoLayout() {
+      const controls = document.getElementById('autolayout-controls');
+      if (controls) controls.classList.toggle('hidden');
+    }
+
+    function setAutoLayoutDir(dir) {
+      state.autoLayoutDir = dir;
+      const rowBtn = document.getElementById('al-dir-row');
+      const colBtn = document.getElementById('al-dir-col');
+      if (rowBtn && colBtn) {
+        rowBtn.className = `p-1 px-2 rounded ${dir === 'row' ? 'bg-figma-active text-white' : 'text-figma-muted hover:text-white'}`;
+        colBtn.className = `p-1 px-2 rounded ${dir === 'col' ? 'bg-figma-active text-white' : 'text-figma-muted hover:text-white'}`;
+      }
+      applyAutoLayout();
+    }
+
+    function updateAutoLayout() {
+      applyAutoLayout();
+    }
+
+    function applyAutoLayout() {
+      if (state.selectedIds.length === 0) return;
+      const primary = findLayerById(state.selectedIds[0]);
+      if (!primary || !primary.children || primary.children.length === 0) {
+        showToast('Auto layout работает с фреймом, содержащим слои', 'error');
+        return;
+      }
+
+      const direction = state.autoLayoutDir || 'row';
+      const gapInput = document.getElementById('prop-gap');
+      const gap = parseFloat(gapInput ? gapInput.value : 0) || 0;
+      let cursor = 0;
+
+      primary.children.forEach(child => {
+        if (direction === 'row') {
+          child.x = cursor;
+          child.y = 0;
+          cursor += (child.width || 0) + gap;
+        } else {
+          child.x = 0;
+          child.y = cursor;
+          cursor += (child.height || 0) + gap;
+        }
+      });
+
+      renderCanvas();
+      updateInspector();
+      pushHistory();
+      saveState();
+    }
+
+    function createComponents() {
+      if (state.selectedIds.length === 0) return;
+      const primary = findLayerById(state.selectedIds[0]);
+      if (!primary) return;
+      primary.component = !primary.component;
+      renderLayersTree();
+      renderCanvas();
+      pushHistory();
+      saveState();
+      showToast(primary.component ? 'Компонент создан' : 'Компонент разгруппирован');
+    }
+
+    function useAsMask() {
+      showToast('Маска применяется к выделенному слою');
+    }
+
+    function booleanUnion() {
+      showToast('Для объединения выделите несколько слоёв');
+    }
+
+    // ============================================================
+    // Text editing
+    // ============================================================
+    function startTextEdit(e, id) {
+      if (e) e.stopPropagation();
+      const layer = findLayerById(id);
+      if (!layer || layer.type !== 'text') return;
+
+      if (textEditor) textEditor.blur();
+
+      state.selectedIds = [id];
+      updateSelectionOverlay();
+      updateInspector();
+
+      const abs = getAbsoluteOffset(id) || { x: layer.x || 0, y: layer.y || 0 };
+      const surfaceRect = getSurfaceRect();
+      const left = surfaceRect.left + abs.x * state.zoom;
+      const top = surfaceRect.top + abs.y * state.zoom;
+
+      const ta = document.createElement('textarea');
+      ta.value = layer.text || '';
+      Object.assign(ta.style, {
+        position: 'fixed',
+        zIndex: '999',
+        left: `${left}px`,
+        top: `${top}px`,
+        width: `${Math.max(140, (layer.width || 160) * state.zoom)}px`,
+        minHeight: `${Math.max(30, (layer.height || 36) * state.zoom)}px`,
+        fontSize: `${(layer.fontSize || 16) * state.zoom}px`,
+        fontFamily: 'Inter, sans-serif',
+        color: layer.fill || '#ffffff',
+        background: 'rgba(30, 30, 30, 0.94)',
+        border: '2px solid #18a0fb',
+        borderRadius: '4px',
+        padding: '4px 6px',
+        outline: 'none',
+        resize: 'none',
+        lineHeight: '1.3',
+        whiteSpace: 'pre-wrap',
+        boxShadow: '0 10px 34px rgba(0, 0, 0, .45)'
+      });
+
+      document.body.appendChild(ta);
+      textEditor = ta;
+      ta.focus();
+      ta.select();
+
+      const finish = (cancel) => {
+        if (!textEditor) return;
+        textEditor = null;
+        const nextValue = cancel ? (layer.text || '') : (ta.value.trim() || 'Текст');
+        ta.remove();
+        if (!cancel) {
+          layer.text = nextValue;
+          renderCanvas();
+          renderLayersTree();
+          updateInspector();
+          pushHistory();
+          saveState();
+        } else {
+          renderCanvas();
+        }
+      };
+
+      ta.addEventListener('blur', () => finish(false));
+      ta.addEventListener('keydown', ev => {
+        ev.stopPropagation();
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          finish(true);
+        }
+        if (ev.key === 'Enter' && !ev.shiftKey) {
+          ev.preventDefault();
+          finish(false);
+        }
+      });
+    }
+
+    // ============================================================
+    // Image import
+    // ============================================================
+    function importImage() {
+      const input = document.getElementById('image-input');
+      if (input) input.click();
+    }
+
+    function handleImageFile(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          let width = img.naturalWidth || 320;
+          let height = img.naturalHeight || 240;
+          const maxSize = 420;
+          if (width > maxSize || height > maxSize) {
+            const ratio = Math.min(maxSize / width, maxSize / height);
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+          }
+
+          const center = viewportCenterCanvas();
+          const imageCount = getActivePage().layers.filter(layer => layer.type === 'image').length + 1;
+          const layer = {
+            id: uid('layer'),
+            name: `Image ${imageCount}`,
+            type: 'image',
+            x: Math.round(center.x - width / 2),
+            y: Math.round(center.y - height / 2),
+            width,
+            height,
+            src: ev.target.result,
+            fill: 'transparent',
+            strokeColor: 'transparent',
+            strokeWidth: 0,
+            radius: 6,
+            opacity: 100,
+            rotation: 0,
+            visible: true
+          };
+
+          getActivePage().layers.push(layer);
+          state.selectedIds = [layer.id];
+          setTool('select');
+          renderLayersTree();
+          renderCanvas();
+          updateInspector();
+          pushHistory();
+          saveState();
+          showToast('Изображение добавлено');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    // ============================================================
+    // Background removal (on-demand, from the newer editor)
+    // ============================================================
+    async function removeBackground() {
+      if (state.selectedIds.length === 0) return;
+      const layer = findLayerById(state.selectedIds[0]);
+      if (!layer || layer.type !== 'image' || !layer.src) return;
+
+      const btn = document.getElementById('remove-bg-btn');
+      if (btn) {
+        btn.dataset.busy = '1';
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Удаление фона…</span>';
+      }
+      showToast('Загрузка модели удаления фона…');
+
+      try {
+        const moduleUrl = 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.7/dist/browser/';
+        const mod = await import(`${moduleUrl}index.js`);
+        const processImage = mod.removeBackground || mod.default;
+        if (typeof processImage !== 'function') throw new Error('removeBackground is unavailable');
+
+        const response = await fetch(layer.src);
+        const inputBlob = await response.blob();
+        const resultBlob = await processImage(inputBlob, { publicPath: moduleUrl });
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(resultBlob);
+        });
+
+        layer.src = dataUrl;
+        renderCanvas();
+        renderLayersTree();
+        updateInspector();
+        pushHistory();
+        saveState();
+        showToast('Фон удалён');
+      } catch (error) {
+        console.error('Background removal error:', error);
+        showToast('Не удалось удалить фон. Проверьте соединение.', 'error');
+      } finally {
+        if (btn) {
+          delete btn.dataset.busy;
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i><span>Убрать фон</span>';
+        }
+      }
+    }
+
+    // ============================================================
+    // Project actions / export
+    // ============================================================
+    function renameProject() {
+      const name = prompt('Название проекта:', state.projectName);
+      if (!name || !name.trim()) return;
+      state.projectName = name.trim();
+      syncTitle();
+      pushHistory();
+      saveState();
+    }
+
+    async function shareProject() {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        showToast('Ссылка на проект скопирована');
+      } catch (error) {
+        showToast('Ссылка: ' + window.location.href);
+      }
+    }
+
+    function presentPrototype() {
+      const container = document.getElementById('canvas-container');
+      if (document.fullscreenElement) {
+        document.exitFullscreen();
+        return;
+      }
+      if (container.requestFullscreen) {
+        container.requestFullscreen()
+          .then(() => showToast('Режим просмотра. Esc — выйти'))
+          .catch(() => showToast('Браузер не разрешил полноэкранный режим', 'error'));
+      } else {
+        showToast('Режим презентации недоступен', 'error');
+      }
+    }
+
+    function downloadCanvas(canvas, name) {
+      const link = document.createElement('a');
+      link.href = canvas.toDataURL('image/png');
+      link.download = `${slugify(name)}.png`;
+      link.click();
+    }
+
+    async function exportSelected() {
+      if (state.selectedIds.length === 0) {
+        showToast('Выберите слой для экспорта', 'error');
+        return;
+      }
+      const primary = findLayerById(state.selectedIds[0]);
+      const element = document.getElementById(`dom-${state.selectedIds[0]}`);
+      if (!primary || !element) {
+        showToast('Слой не найден', 'error');
+        return;
+      }
+      if (typeof html2canvas !== 'function') {
+        showToast('Экспорт недоступен: не загрузилась библиотека', 'error');
+        return;
+      }
+
+      showToast('Готовим PNG…');
+      const previousOutline = element.style.outline;
+      element.style.outline = 'none';
+      try {
+        const canvas = await html2canvas(element, {
+          backgroundColor: null,
+          scale: 2,
+          useCORS: true,
+          logging: false
+        });
+        downloadCanvas(canvas, primary.name);
+        showToast('PNG сохранён');
+      } catch (error) {
+        console.error(error);
+        showToast('Не удалось экспортировать слой', 'error');
+      } finally {
+        element.style.outline = previousOutline;
+      }
+    }
+
+    async function exportPage() {
+      const bounds = getPageBounds();
+      if (!bounds) {
+        showToast('Холст пуст', 'error');
+        return;
+      }
+      if (typeof html2canvas !== 'function') {
+        showToast('Экспорт недоступен: не загрузилась библиотека', 'error');
+        return;
+      }
+
+      showToast('Готовим PNG страницы…');
+      const previousSelection = state.selectedIds;
+      state.selectedIds = [];
+
+      const clone = document.createElement('div');
+      clone.style.cssText = `position:fixed;left:-30000px;top:0;width:${bounds.width}px;height:${bounds.height}px;font-family:Inter,sans-serif;`;
+      clone.innerHTML = getActivePage().layers
+        .map(layer => renderLayerDOM({ ...layer, x: (layer.x || 0) - bounds.x, y: (layer.y || 0) - bounds.y }))
+        .join('');
+
+      state.selectedIds = previousSelection;
+      document.body.appendChild(clone);
+
+      try {
+        const canvas = await html2canvas(clone, {
+          backgroundColor: null,
+          scale: 2,
+          useCORS: true,
+          logging: false
+        });
+        downloadCanvas(canvas, `${state.projectName}-page`);
+        showToast('PNG страницы сохранён');
+      } catch (error) {
+        console.error(error);
+        showToast('Не удалось экспортировать страницу', 'error');
+      } finally {
+        clone.remove();
+      }
+    }
+
+    // ============================================================
+    // Toast
+    // ============================================================
+    function showToast(message, type = 'info') {
+      let host = document.getElementById('toast-host');
+      if (!host) {
+        host = document.createElement('div');
+        host.id = 'toast-host';
+        host.className = 'fixed bottom-16 left-1/2 -translate-x-1/2 z-[100] flex flex-col items-center space-y-2 pointer-events-none';
+        document.body.appendChild(host);
+      }
+      const toast = document.createElement('div');
+      toast.className = `px-3 py-1.5 rounded bg-figma-panel border border-figma-border text-white text-xs shadow-2xl ${type === 'error' ? 'border-red-500/60 text-red-300' : ''}`;
+      toast.textContent = message;
+      host.appendChild(toast);
+      setTimeout(() => {
+        toast.style.transition = 'opacity .25s';
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 2200);
+    }
+
+    // ============================================================
+    // Tabs & sections
+    // ============================================================
+    function switchLeftTab(tab) {
+      document.getElementById('tab-btn-layers').className = `flex-1 py-2 text-center ${tab === 'layers' ? 'border-b-2 border-figma-blue text-white' : 'text-figma-muted hover:text-white'}`;
+      document.getElementById('tab-btn-assets').className = `flex-1 py-2 text-center ${tab === 'assets' ? 'border-b-2 border-figma-blue text-white' : 'text-figma-muted hover:text-white'}`;
+      document.getElementById('view-layers').classList.toggle('hidden', tab !== 'layers');
+      document.getElementById('view-assets').classList.toggle('hidden', tab !== 'assets');
+    }
+
+    function switchRightTab(tab) {
+      document.getElementById('tab-btn-design').className = `flex-1 py-2 text-center ${tab === 'design' ? 'border-b-2 border-figma-blue text-white' : 'text-figma-muted hover:text-white'}`;
+      document.getElementById('tab-btn-prototype').className = `flex-1 py-2 text-center ${tab === 'prototype' ? 'border-b-2 border-figma-blue text-white' : 'text-figma-muted hover:text-white'}`;
+      document.getElementById('view-design').classList.toggle('hidden', tab !== 'design');
+      document.getElementById('view-prototype').classList.toggle('hidden', tab !== 'prototype');
+    }
+
+    function togglePagesSection() {
+      const list = document.getElementById('pages-list');
+      const chevron = document.getElementById('pages-chevron');
+      list.classList.toggle('hidden');
+      chevron.classList.toggle('rotate-180');
+    }
+
+    // ============================================================
+    // Keyboard shortcuts
+    // ============================================================
+    function handleGlobalKeyDown(e) {
+      const tag = (e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) return;
+
+      if (e.code === 'Space') {
+        if (!spaceDown) {
+          e.preventDefault();
+          spaceDown = true;
+          updateCanvasCursor();
+        }
+        return;
+      }
+
+      const mod = e.ctrlKey || e.metaKey;
+
+      if (mod && e.code === 'KeyZ') {
+        e.preventDefault();
+        e.shiftKey ? redo() : undo();
+        return;
+      }
+      if (mod && e.code === 'KeyY') {
+        e.preventDefault();
+        redo();
+        return;
+      }
+      if (mod && e.code === 'KeyC') {
+        copySelected();
+        return;
+      }
+      if (mod && e.code === 'KeyV') {
+        e.preventDefault();
+        pasteLayer();
+        return;
+      }
+      if (mod && e.code === 'KeyD') {
+        e.preventDefault();
+        duplicateSelectedLayer();
+        return;
+      }
+      if (mod && e.code === 'KeyS') {
+        e.preventDefault();
+        saveState();
+        showToast('Проект сохранён');
+        return;
+      }
+      if (mod) return;
+
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        deleteSelectedLayer();
+        return;
+      }
+      if (e.key === 'Escape') {
+        state.selectedIds = [];
+        renderLayersTree();
+        renderCanvas();
+        updateInspector();
+        return;
+      }
+
+      if (e.code === 'KeyV') setTool('select');
+      if (e.code === 'KeyH') setTool('hand');
+      if (e.code === 'KeyR') setTool('rect');
+      if (e.code === 'KeyF') setTool('frame');
+      if (e.code === 'KeyT') setTool('text');
+      if (e.code === 'KeyO') setTool('circle');
+      if (e.code === 'KeyI') importImage();
+    }
+
+    function handleGlobalKeyUp(e) {
+      if (e.code === 'Space') {
+        spaceDown = false;
+        updateCanvasCursor();
+      }
+    }
+
+    // ============================================================
+    // Boot
+    // ============================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSavedState();
+      syncTitle();
+
+      const defaultSelection = findLayerById('group-jungle');
+      state.selectedIds = defaultSelection ? ['group-jungle'] : [];
+
+      renderPagesList();
+      renderLayersTree();
+      renderCanvas();
+      updateInspector();
+      setupRulers();
+
+      history = [];
+      historyIndex = -1;
+      pushHistory();
+      updateHistoryButtons();
+      updateCanvasCursor();
+
+      window.addEventListener('resize', () => {
+        setupRulers();
+        renderCanvas();
+      });
+
+      window.addEventListener('keydown', handleGlobalKeyDown);
+      window.addEventListener('keyup', handleGlobalKeyUp);
+      window.addEventListener('mouseup', () => {
+        if (isPanning || isDraggingElement || isResizing || isDrawing) handleCanvasMouseUp();
+      });
+
+      const imageInput = document.getElementById('image-input');
+      if (imageInput) imageInput.addEventListener('change', handleImageFile);
+    });
+  </script>
+</body>
+</html>

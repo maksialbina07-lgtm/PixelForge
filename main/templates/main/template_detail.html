@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ template.title }} — шаблон PixelForge{% endblock %}
+{% block meta_description %}{{ template.subtitle }}{% endblock %}
+
+{% block content %}
+<section class="detail-hero">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Хлебные крошки">
+      <a href="{% url 'main:home' %}">Главная</a><span>/</span>
+      <a href="{% url 'main:templates' %}">Шаблоны</a><span>/</span>
+      <span>{{ template.title }}</span>
+    </nav>
+
+    <div class="detail-head">
+      <div>
+        <span class="chip">{{ template.category_label }}</span>
+        <h1>{{ template.title }}</h1>
+        <p class="page-lead">{{ template.subtitle }}</p>
+        <div class="tag-row">
+          {% for tag in template.tag_list %}<span class="tag">{{ tag }}</span>{% endfor %}
+        </div>
+      </div>
+      <div class="detail-actions">
+        <a class="btn btn-primary btn-lg" href="{% url 'main:editor' %}">Использовать шаблон</a>
+        <a class="btn btn-ghost btn-lg" href="{% url 'main:templates' %}">← Все шаблоны</a>
+      </div>
+    </div>
+
+    <div class="detail-preview" style="--accent:{{ template.accent }};--accent-2:{{ template.accent_secondary }}">
+      <div class="dp-window">
+        <div class="dp-bar">
+          <div class="dots"><span></span><span></span><span></span></div>
+          <span class="dp-file">{{ template.slug }}.fig</span>
+          <div class="dp-av"><span style="--c:{{ template.accent }}">А</span><span style="--c:{{ template.accent_secondary }}">М</span></div>
+        </div>
+        <div class="dp-body">
+          <aside class="dp-layers">
+            <b>Слои</b>
+            <span class="is-active">Hero</span>
+            <span class="indent">Заголовок</span>
+            <span class="indent">Кнопка</span>
+            <span>Features</span>
+            <span>Gallery</span>
+            <span>Footer</span>
+          </aside>
+          <div class="dp-canvas">
+            <div class="dp-artboard">
+              <div class="dp-nav"></div>
+              <div class="dp-title"></div>
+              <div class="dp-title short"></div>
+              <div class="dp-lines"><i></i><i></i></div>
+              <div class="dp-buttons"><span></span><span></span></div>
+              <div class="dp-blocks"><span></span><span></span><span></span></div>
+            </div>
+          </div>
+          <aside class="dp-props">
+            <b>Дизайн</b>
+            <div class="prop-pair"><span>W</span><b>1440</b><span>H</span><b>1024</b></div>
+            <div class="prop-label">Заливка</div>
+            <div class="prop-color"><span class="swatch" style="--sw:{{ template.accent }}"></span>{{ template.accent }}</div>
+            <div class="prop-label">Акцент</div>
+            <div class="prop-color"><span class="swatch" style="--sw:{{ template.accent_secondary }}"></span>{{ template.accent_secondary }}</div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container detail-grid">
+    <div class="detail-copy">
+      <h2>Об этом шаблоне</h2>
+      <p>{{ template.description }}</p>
+
+      <h3>Что внутри</h3>
+      <ul class="check-list">
+        <li>Адаптивные фреймы для десктопа, планшета и мобильного</li>
+        <li>Компоненты с вариантами и состояниями</li>
+        <li>Готовая цветовая палитра и типографика</li>
+        <li>Прототип с переходами между экранами</li>
+        <li>Слои и группы с понятной структурой</li>
+      </ul>
+    </div>
+
+    <aside class="detail-side">
+      <div class="side-card">
+        <h4>Характеристики</h4>
+        <dl class="spec-list">
+          <div><dt>Категория</dt><dd>{{ template.category_label }}</dd></div>
+          <div><dt>Автор</dt><dd>PixelForge Studio</dd></div>
+          <div><dt>Формат</dt><dd>.fig, HTML</dd></div>
+          <div><dt>Лицензия</dt><dd>Free for personal</dd></div>
+          <div><dt>Обновлён</dt><dd>{{ template.created_at|date:"d.m.Y" }}</dd></div>
+        </dl>
+        <a class="btn btn-primary btn-block" href="{% url 'main:editor' %}">Открыть в редакторе</a>
+        <a class="btn btn-ghost btn-block" href="{% url 'main:contact' %}">Задать вопрос</a>
+      </div>
+      <div class="side-note">
+        <strong>Нужен кастом?</strong>
+        <p>Команда PixelForge адаптирует шаблон под ваш бренд и продукт.</p>
+        <a class="text-link" href="{% url 'main:contact' %}">Обсудить проект →</a>
+      </div>
+    </aside>
+  </div>
+</section>
+
+{% if related %}
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-head section-head-row">
+      <div>
+        <span class="eyebrow">Похожие</span>
+        <h2>Ещё из категории «{{ template.category_label }}»</h2>
+      </div>
+      <a class="btn btn-ghost" href="{% url 'main:templates' %}?category={{ template.category }}">Все →</a>
+    </div>
+    <div class="template-grid">
+      {% for item in related %}
+        {% include 'main/partials/template_card.html' with item=item %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

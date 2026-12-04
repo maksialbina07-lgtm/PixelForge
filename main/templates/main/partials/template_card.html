@@ -1,0 +1,32 @@
+{% load static %}
+<article class="template-card">
+  <a class="template-preview" href="{{ item.get_absolute_url }}" style="--accent:{{ item.accent }};--accent-2:{{ item.accent_secondary }}">
+    <span class="tp-badge">{{ item.category_label }}</span>
+    <div class="tp-window">
+      <div class="tp-bar"><span></span><span></span><span></span></div>
+      <div class="tp-screen">
+        <div class="tp-nav"></div>
+        <div class="tp-hero">
+          <div class="tp-title"></div>
+          <div class="tp-title short"></div>
+          <div class="tp-lines"><i></i><i></i></div>
+          <div class="tp-cta"></div>
+        </div>
+        <div class="tp-tiles"><span></span><span></span><span></span></div>
+      </div>
+    </div>
+    <span class="tp-overlay"><span>Открыть шаблон →</span></span>
+  </a>
+  <div class="template-body">
+    <div class="template-meta">
+      <span class="chip">{{ item.category_label }}</span>
+      <span class="muted small">{{ item.tag_list|length }} тега</span>
+    </div>
+    <h3><a href="{{ item.get_absolute_url }}">{{ item.title }}</a></h3>
+    <p>{{ item.subtitle }}</p>
+    <div class="template-foot">
+      <span class="muted small">PixelForge Studio</span>
+      <a class="text-link small" href="{{ item.get_absolute_url }}">Смотреть →</a>
+    </div>
+  </div>
+</article>

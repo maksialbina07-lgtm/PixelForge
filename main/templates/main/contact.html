@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+
+{% block title %}Контакты — PixelForge{% endblock %}
+{% block meta_description %}Свяжитесь с PixelForge: вопросы о продукте, тарифах, партнёрстве и поддержке. Ответим в течение рабочего дня.{% endblock %}
+
+{% block content %}
+<section class="page-hero page-hero-compact">
+  <div class="hero-glow hero-glow-1" aria-hidden="true"></div>
+  <div class="container">
+    <span class="eyebrow">Контакты</span>
+    <h1>Давайте <span class="text-gradient">поговорим</span></h1>
+    <p class="page-lead">Расскажите о задаче — поможем разобраться с продуктом, подберём тариф или обсудим кастомный проект.</p>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container contact-grid">
+    <div class="contact-form-wrap">
+      <h2>Напишите нам</h2>
+      <p class="muted">Обычно отвечаем в течение одного рабочего дня.</p>
+
+      <form method="post" class="contact-form" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="field-error">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="form-row">
+          <div class="field">
+            <label for="{{ form.name.id_for_label }}">Имя</label>
+            {{ form.name }}
+            {% for error in form.name.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+          </div>
+          <div class="field">
+            <label for="{{ form.email.id_for_label }}">Email</label>
+            {{ form.email }}
+            {% for error in form.email.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="{{ form.topic.id_for_label }}">Тема</label>
+          {{ form.topic }}
+          {% for error in form.topic.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+        </div>
+
+        <div class="field">
+          <label for="{{ form.message.id_for_label }}">Сообщение</label>
+          {{ form.message }}
+          {% for error in form.message.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg btn-block">
+          Отправить сообщение
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </button>
+        <p class="form-note">Отправляя форму, вы соглашаетесь с <a href="#">политикой конфиденциальности</a>.</p>
+      </form>
+    </div>
+
+    <aside class="contact-info">
+      <div class="info-card">
+        <span class="info-icon icon-blue">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 6h16v12H4V6Z" stroke="currentColor" stroke-width="1.8"/><path d="m4 7 8 6 8-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </span>
+        <div><h3>Почта</h3><a href="mailto:hello@pixelforge.studio">hello@pixelforge.studio</a></div>
+      </div>
+      <div class="info-card">
+        <span class="info-icon icon-purple">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </span>
+        <div><h3>Телефон</h3><a href="tel:+74951234567">+7 (495) 123-45-67</a><span class="muted small">Пн–Пт, 10:00–19:00 МСК</span></div>
+      </div>
+      <div class="info-card">
+        <span class="info-icon icon-green">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 21s7-5.3 7-11a7 7 0 1 0-14 0c0 5.7 7 11 7 11Z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="10" r="2.5" stroke="currentColor" stroke-width="1.8"/></svg>
+        </span>
+        <div><h3>Офис</h3><span>Москва, Дизайн-квартал «Фабрика»</span><span class="muted small">ул. Ленинградская, 12, офис 4.03</span></div>
+      </div>
+
+      <div class="map-card" aria-hidden="true">
+        <div class="map-grid"></div>
+        <span class="map-road road-1"></span>
+        <span class="map-road road-2"></span>
+        <span class="map-pin">●</span>
+        <span class="map-label">PixelForge HQ</span>
+      </div>
+
+      <div class="info-card info-card-soft">
+        <div>
+          <h3>Поддержка в Telegram</h3>
+          <p class="muted small">Быстрые ответы по продукту и оплате.</p>
+          <a class="text-link" href="#">@pixelforge_support →</a>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}

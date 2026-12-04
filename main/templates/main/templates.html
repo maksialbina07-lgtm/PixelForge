@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block title %}Шаблоны — PixelForge{% endblock %}
+{% block meta_description %}Каталог готовых шаблонов PixelForge: лендинги, дашборды, игры, мобильные приложения, магазины и портфолио.{% endblock %}
+
+{% block content %}
+<section class="page-hero page-hero-compact">
+  <div class="hero-glow hero-glow-2" aria-hidden="true"></div>
+  <div class="container">
+    <span class="eyebrow">Каталог</span>
+    <h1>Шаблоны, с которых <span class="text-gradient">приятно начинать</span></h1>
+    <p class="page-lead">Готовые макеты от студии PixelForge. Откройте шаблон, поменяйте цвета и текст — и ваш проект уже выглядит как продукт.</p>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container">
+    <div class="catalog-toolbar">
+      <div class="filters" role="navigation" aria-label="Категории шаблонов">
+        <a class="filter {% if not active_category %}is-active{% endif %}" href="{% url 'main:templates' %}{% if query %}?q={{ query|urlencode }}{% endif %}">Все</a>
+        {% for value, label in categories %}
+          <a class="filter {% if active_category == value %}is-active{% endif %}"
+             href="?category={{ value }}{% if query %}&q={{ query|urlencode }}{% endif %}">{{ label }}</a>
+        {% endfor %}
+      </div>
+      <form class="catalog-search" method="get" action="{% url 'main:templates' %}">
+        {% if active_category %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input type="search" name="q" value="{{ query }}" placeholder="Найти шаблон…" aria-label="Поиск по шаблонам">
+        <button type="submit">Найти</button>
+      </form>
+    </div>
+
+    <p class="catalog-count">Найдено: <strong>{{ templates|length }}</strong></p>
+
+    <div class="template-grid">
+      {% for item in templates %}
+        {% include 'main/partials/template_card.html' with item=item %}
+      {% empty %}
+        <div class="empty-state">
+          <div class="empty-icon">⌕</div>
+          <h3>Ничего не нашлось</h3>
+          <p>Попробуйте другую категорию или измените запрос.</p>
+          <a class="btn btn-ghost" href="{% url 'main:templates' %}">Сбросить фильтры</a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="cta-section">
+  <div class="container">
+    <div class="cta-card">
+      <div class="cta-glow" aria-hidden="true"></div>
+      <h2>Не нашли подходящий шаблон?</h2>
+      <p>Начните с чистого холста — или напишите нам, и мы поможем собрать нужный экран.</p>
+      <div class="hero-actions centered">
+        <a class="btn btn-primary btn-lg" href="{% url 'main:editor' %}">Открыть редактор</a>
+        <a class="btn btn-outline btn-lg" href="{% url 'main:contact' %}">Написать нам</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

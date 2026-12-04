@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block title %}Блог — PixelForge{% endblock %}
+{% block meta_description %}Блог PixelForge о дизайне интерфейсов, дизайн-системах, прототипах и инженерии продуктов.{% endblock %}
+
+{% block content %}
+<section class="page-hero page-hero-compact">
+  <div class="hero-glow hero-glow-2" aria-hidden="true"></div>
+  <div class="container">
+    <span class="eyebrow">Блог</span>
+    <h1>Мысли о дизайне, <span class="text-gradient">коде и процессе</span></h1>
+    <p class="page-lead">Разбираем, как делать продукты аккуратнее, быстрее и понятнее — на своём опыте и опыте сообщества.</p>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container">
+    {% if articles %}
+      <div class="blog-grid">
+        {% for article in articles %}
+          <article class="article-card {% if forloop.first %}article-card-featured{% endif %}">
+            <a class="article-cover" href="{{ article.get_absolute_url }}" style="--accent:{{ article.accent }};--accent-2:{{ article.accent_secondary }}">
+              <span class="article-cat">{{ article.category_label }}</span>
+              <div class="ac-visual" aria-hidden="true">
+                <span class="ac-blob ac-blob-1"></span>
+                <span class="ac-blob ac-blob-2"></span>
+                <span class="ac-grid"></span>
+                <span class="ac-card"><i></i><i></i><i></i></span>
+              </div>
+            </a>
+            <div class="article-body">
+              <div class="article-meta">
+                <span>{{ article.published_at|date:"d.m.Y" }}</span>
+                <span>·</span>
+                <span>{{ article.read_time }} мин чтения</span>
+              </div>
+              <h2><a href="{{ article.get_absolute_url }}">{{ article.title }}</a></h2>
+              <p>{{ article.excerpt }}</p>
+              <div class="article-foot">
+                <span class="muted small">{{ article.author }}</span>
+                <a class="text-link small" href="{{ article.get_absolute_url }}">Читать →</a>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">✎</div>
+        <h3>Статьи скоро появятся</h3>
+        <p>Мы уже пишем первый материал. А пока загляните в каталог шаблонов.</p>
+        <a class="btn btn-ghost" href="{% url 'main:templates' %}">К шаблонам</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="cta-section">
+  <div class="container">
+    <div class="cta-card">
+      <div class="cta-glow" aria-hidden="true"></div>
+      <h2>Хотите поделиться опытом?</h2>
+      <p>Мы открыты для гостевых материалов о дизайне и разработке интерфейсов.</p>
+      <div class="hero-actions centered">
+        <a class="btn btn-primary btn-lg" href="{% url 'main:contact' %}">Предложить тему</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

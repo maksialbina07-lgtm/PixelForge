@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+
+{% block title %}Тарифы — PixelForge{% endblock %}
+{% block meta_description %}Тарифы PixelForge: бесплатный старт, Про для фрилансеров и Команда для растущих продуктов. Прозрачные цены без скрытых платежей.{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="hero-glow hero-glow-1" aria-hidden="true"></div>
+  <div class="container">
+    <span class="eyebrow">Тарифы</span>
+    <h1>Прозрачные цены. <span class="text-gradient">Никаких сюрпризов</span></h1>
+    <p class="page-lead">Начните бесплатно и растите вместе с командой. Смена тарифа — в один клик, отмена — в любой момент.</p>
+
+    <div class="billing-toggle" role="group" aria-label="Период оплаты">
+      <button class="is-active" data-billing="monthly">Ежемесячно</button>
+      <button data-billing="annual">Ежегодно <span class="save-badge">−20%</span></button>
+    </div>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container">
+    <div class="pricing-grid">
+      <article class="price-card">
+        <div class="price-head">
+          <span class="chip">Старт</span>
+          <h3>Для знакомства</h3>
+          <p>Попробовать редактор и собрать первый проект.</p>
+        </div>
+        <div class="price"><span class="amount" data-monthly="0 ₽" data-annual="0 ₽">0 ₽</span><span class="period">навсегда</span></div>
+        <a class="btn btn-outline btn-block" href="{% url 'main:register' %}">Начать бесплатно</a>
+        <ul class="price-list">
+          <li>3 файла</li>
+          <li>2 участника</li>
+          <li>Базовые компоненты</li>
+          <li>История версий 7 дней</li>
+          <li>Экспорт PNG и SVG</li>
+        </ul>
+      </article>
+
+      <article class="price-card is-featured">
+        <span class="popular-badge">Популярный</span>
+        <div class="price-head">
+          <span class="chip">Про</span>
+          <h3>Для фрилансеров</h3>
+          <p>Всё для быстрой и качественной работы над клиентскими проектами.</p>
+        </div>
+        <div class="price"><span class="amount" data-monthly="790 ₽" data-annual="632 ₽">790 ₽</span><span class="period">в месяц</span></div>
+        <a class="btn btn-primary btn-block" href="{% url 'main:register' %}">Попробовать 14 дней</a>
+        <ul class="price-list">
+          <li>Неограниченно файлов</li>
+          <li>10 участников</li>
+          <li>Библиотеки компонентов</li>
+          <li>История версий 90 дней</li>
+          <li>Режим разработчика</li>
+          <li>Прототипы и презентации</li>
+        </ul>
+      </article>
+
+      <article class="price-card">
+        <div class="price-head">
+          <span class="chip">Команда</span>
+          <h3>Для продуктов</h3>
+          <p>Единое пространство для дизайна, разработки и продукта.</p>
+        </div>
+        <div class="price"><span class="amount" data-monthly="1 590 ₽" data-annual="1 272 ₽">1 590 ₽</span><span class="period">за участника / мес</span></div>
+        <a class="btn btn-outline btn-block" href="{% url 'main:contact' %}">Связаться с нами</a>
+        <ul class="price-list">
+          <li>Всё из тарифа Про</li>
+          <li>Неограниченно участников</li>
+          <li>SSO и управление ролями</li>
+          <li>Аудит-лог и бэкапы</li>
+          <li>Приоритетная поддержка</li>
+          <li>Персональный менеджер</li>
+        </ul>
+      </article>
+    </div>
+
+    <p class="pricing-note">Цены указаны без НДС. При оплате за год действует скидка 20%.</p>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container narrow">
+    <div class="section-head">
+      <span class="eyebrow">FAQ</span>
+      <h2>Частые вопросы</h2>
+    </div>
+
+    <div class="faq">
+      <details class="faq-item" open>
+        <summary>Можно ли пользоваться бесплатно?</summary>
+        <p>Да. Тариф «Старт» бесплатен навсегда: 3 файла и 2 участника. Этого достаточно, чтобы познакомиться с редактором и собрать небольшой проект.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Что будет, если закончится пробный период?</summary>
+        <p>Вы автоматически вернётесь на бесплатный тариф. Все проекты сохранятся, но часть функций станет недоступна — ничего не потеряется.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Как оплатить тариф из России?</summary>
+        <p>Принимаем карты «Мир», банковские переводы и оплату по счёту для юридических лиц. Напишите нам, и мы подберём удобный способ.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Можно ли перенести макеты из Figma?</summary>
+        <p>Да, импорт .fig поддерживается. Слои, компоненты и стили переносятся автоматически, а структуру можно поправить вручную.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Есть ли скидка для студентов и НКО?</summary>
+        <p>Да, мы предоставляем тариф «Про» бесплатно для студентов и некоммерческих организаций. Отправьте заявку через форму обратной связи.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Как отменить подписку?</summary>
+        <p>В разделе «Оплата» личного кабинета. Подписка останется активной до конца оплаченного периода, после чего сменится на бесплатную.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="cta-section">
+  <div class="container">
+    <div class="cta-card">
+      <div class="cta-glow" aria-hidden="true"></div>
+      <h2>Остались вопросы по тарифам?</h2>
+      <p>Ответим в течение рабочего дня и поможем выбрать подходящий план.</p>
+      <div class="hero-actions centered">
+        <a class="btn btn-primary btn-lg" href="{% url 'main:contact' %}">Написать нам</a>
+        <a class="btn btn-outline btn-lg" href="{% url 'main:features' %}">Сравнить возможности</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

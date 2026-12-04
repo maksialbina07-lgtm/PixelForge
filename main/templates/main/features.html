@@ -1,0 +1,187 @@
+{% extends 'base.html' %}
+
+{% block title %}Возможности — PixelForge{% endblock %}
+{% block meta_description %}Возможности PixelForge: совместный холст, компоненты, автолейаут, прототипы, режим разработчика и экспорт ассетов.{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="hero-glow hero-glow-1" aria-hidden="true"></div>
+  <div class="container">
+    <span class="eyebrow">Возможности</span>
+    <h1>Инструменты, которые <span class="text-gradient">не мешают</span></h1>
+    <p class="page-lead">Всё необходимое для продуктового дизайна — собрано в одном быстром редакторе. Без плагинов на каждый чих.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary btn-lg" href="{% url 'main:editor' %}">Попробовать в редакторе</a>
+      <a class="btn btn-ghost btn-lg" href="{% url 'main:templates' %}">Посмотреть шаблоны</a>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="feature-showcase">
+      <div class="feature-copy">
+        <div class="feature-icon icon-blue">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 3v18M3 12h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/></svg>
+        </div>
+        <span class="eyebrow">Совместная работа</span>
+        <h2>Команда в одном холсте</h2>
+        <p>Курсоры коллег, комментарии, реакции и уведомления. Обсуждайте решение прямо на макете — контекст не теряется.</p>
+        <ul class="check-list">
+          <li>Живые курсоры и статусы «печатает»</li>
+          <li>Комментарии с упоминаниями и резолвом</li>
+          <li>История версий и восстановление в один клик</li>
+          <li>Права доступа для гостей и подрядчиков</li>
+        </ul>
+      </div>
+      <div class="feature-visual visual-collab" aria-hidden="true">
+        <div class="fv-toolbar"><span></span><span></span><span></span><b>Комментарии</b></div>
+        <div class="fv-canvas">
+          <div class="fv-card">
+            <div class="fv-card-head"></div>
+            <div class="fv-card-line"></div>
+            <div class="fv-card-line short"></div>
+            <div class="fv-card-btn"></div>
+          </div>
+          <div class="comment-pin" style="left:62%;top:28%">1</div>
+          <div class="comment-bubble" style="left:56%;top:36%">
+            <strong>Нина</strong>
+            <span>Давайте сделаем отступ чуть больше?</span>
+          </div>
+          <span class="cursor-tag cursor-a">Алиса</span>
+          <span class="cursor-tag cursor-b">Марк</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="feature-showcase reverse">
+      <div class="feature-copy">
+        <div class="feature-icon icon-purple">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="m12 3 9 5-9 5-9-5 9-5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m3 13 9 5 9-5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </div>
+        <span class="eyebrow">Дизайн-системы</span>
+        <h2>Компоненты, которые масштабируются</h2>
+        <p>Создавайте компоненты с вариантами и свойствами. Токены цвета и типографики синхронизируются между файлами и темами.</p>
+        <ul class="check-list">
+          <li>Варианты, состояния и булевы свойства</li>
+          <li>Дизайн-токены и темы (light / dark)</li>
+          <li>Библиотеки компонентов для всей команды</li>
+          <li>Замена инстансов и переопределения</li>
+        </ul>
+      </div>
+      <div class="feature-visual visual-components" aria-hidden="true">
+        <div class="comp-tabs"><span class="is-active">Default</span><span>Hover</span><span>Disabled</span></div>
+        <div class="comp-stage">
+          <div class="comp-button">Купить сейчас</div>
+          <div class="comp-button secondary">Подробнее</div>
+        </div>
+        <div class="comp-panel">
+          <div class="comp-row"><span>Цвет</span><i class="swatch" style="--sw:#18a0fb"></i><b>#18A0FB</b></div>
+          <div class="comp-row"><span>Радиус</span><b>12 px</b></div>
+          <div class="comp-row"><span>Отступ</span><b>16 / 24</b></div>
+          <div class="comp-row"><span>Шрифт</span><b>Inter 600</b></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="feature-showcase">
+      <div class="feature-copy">
+        <div class="feature-icon icon-green">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="m5 4 14 8-6 1.5L10 20 5 4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </div>
+        <span class="eyebrow">Прототипы</span>
+        <h2>Кликабельный сценарий за минуты</h2>
+        <p>Связывайте экраны стрелками, добавляйте переходы и умные анимации. Презентация открывается по ссылке на любом устройстве.</p>
+        <ul class="check-list">
+          <li>Триггеры: клик, наведение, перетаскивание</li>
+          <li>Оверлеи, скролл и «умная» анимация</li>
+          <li>Устройства и адаптивные фреймы</li>
+          <li>Режим презентации без интерфейса</li>
+        </ul>
+      </div>
+      <div class="feature-visual visual-proto" aria-hidden="true">
+        <div class="proto-screen">
+          <div class="proto-head"></div>
+          <div class="proto-body"><span></span><span></span><span></span></div>
+          <div class="proto-btn">Далее</div>
+          <svg class="proto-arrow" viewBox="0 0 200 100" fill="none"><path d="M10 90C50 90 60 20 190 20" stroke="#18a0fb" stroke-width="2.5" stroke-dasharray="6 6" stroke-linecap="round"/><path d="m180 12 12 8-12 8" stroke="#18a0fb" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="proto-screen small">
+          <div class="proto-head"></div>
+          <div class="proto-body"><span></span><span></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="feature-showcase reverse">
+      <div class="feature-copy">
+        <div class="feature-icon icon-orange">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="m8 9-4 3 4 3M16 9l4 3-4 3M14 5l-4 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <span class="eyebrow">Разработка</span>
+        <h2>Передача в код без сюрпризов</h2>
+        <p>Режим разработчика показывает размеры, отступы, CSS и готовые ассеты. Всё, что нужно, — в одном инспекторе.</p>
+        <ul class="check-list">
+          <li>Готовый CSS и переменные токенов</li>
+          <li>Экспорт PNG, SVG, PDF и WebP</li>
+          <li>Ссылки на компоненты и состояния</li>
+          <li>Проверка контраста и доступности</li>
+        </ul>
+      </div>
+      <div class="feature-visual visual-dev" aria-hidden="true">
+        <div class="dev-tabs"><span class="is-active">CSS</span><span>iOS</span><span>Android</span></div>
+        <pre class="dev-code"><code><span class="c-key">.hero</span> {
+  <span class="c-prop">display</span>: <span class="c-val">grid</span>;
+  <span class="c-prop">grid-template-columns</span>: <span class="c-val">1fr 1fr</span>;
+  <span class="c-prop">gap</span>: <span class="c-val">48px</span>;
+  <span class="c-prop">padding</span>: <span class="c-val">96px 24px</span>;
+  <span class="c-prop">background</span>: <span class="c-val">#0d0f14</span>;
+}</code></pre>
+        <div class="dev-assets"><span>hero.svg</span><span>logo.svg</span><span>cover.webp</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Сравнение</span>
+      <h2>Что входит в каждый тариф</h2>
+    </div>
+    <div class="table-wrap">
+      <table class="compare-table">
+        <thead>
+          <tr><th>Возможность</th><th>Старт</th><th>Про</th><th>Команда</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Неограниченные файлы</td><td>3</td><td><span class="yes">✓</span></td><td><span class="yes">✓</span></td></tr>
+          <tr><td>Совместное редактирование</td><td>2 человека</td><td>10 человек</td><td>Без лимита</td></tr>
+          <tr><td>Библиотеки компонентов</td><td>—</td><td><span class="yes">✓</span></td><td><span class="yes">✓</span></td></tr>
+          <tr><td>История версий</td><td>7 дней</td><td>90 дней</td><td>Без лимита</td></tr>
+          <tr><td>Режим разработчика</td><td>—</td><td><span class="yes">✓</span></td><td><span class="yes">✓</span></td></tr>
+          <tr><td>SSO и аудит-лог</td><td>—</td><td>—</td><td><span class="yes">✓</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="center">
+      <a class="btn btn-primary" href="{% url 'main:pricing' %}">Смотреть тарифы</a>
+    </div>
+  </div>
+</section>
+
+<section class="cta-section">
+  <div class="container">
+    <div class="cta-card">
+      <div class="cta-glow" aria-hidden="true"></div>
+      <span class="eyebrow">Поехали</span>
+      <h2>Проверьте сами — <br>это быстрее, чем кажется</h2>
+      <p>Откройте редактор и соберите первый экран за пару минут.</p>
+      <div class="hero-actions centered">
+        <a class="btn btn-primary btn-lg" href="{% url 'main:editor' %}">Открыть редактор</a>
+        <a class="btn btn-outline btn-lg" href="{% url 'main:register' %}">Создать аккаунт</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

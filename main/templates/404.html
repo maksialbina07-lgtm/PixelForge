@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block title %}Страница не найдена — PixelForge{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+  <div class="hero-glow hero-glow-1" aria-hidden="true"></div>
+  <div class="container narrow center-block">
+    <span class="error-code">404</span>
+    <h1>Такой страницы нет</h1>
+    <p class="page-lead">Возможно, ссылка устарела или страница переехала. Вернитесь на главную или откройте редактор.</p>
+    <div class="hero-actions centered">
+      <a class="btn btn-primary btn-lg" href="{% url 'main:home' %}">На главную</a>
+      <a class="btn btn-ghost btn-lg" href="{% url 'main:editor' %}">Открыть редактор</a>
+    </div>
+  </div>
+</section>
+{% endblock %}
